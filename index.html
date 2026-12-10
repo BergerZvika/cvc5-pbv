@@ -195,6 +195,50 @@ button:disabled { opacity: .55; cursor: default; }
 #output .model-hint code { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 1px 4px; border-radius: 4px;
   background: var(--panel); border: 1px solid var(--border); }
 #output .model-hint button { padding: 4px 12px; }
+#output .model-hint .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+/* model check: the assertions under the model, true parts green and false parts red */
+dialog#ev-dialog { width: min(1000px, calc(100vw - 32px)); height: min(760px, calc(100vh - 48px)); padding: 0; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--panel); color: var(--fg); box-shadow: 0 24px 70px rgba(0,0,0,.45); }
+dialog#ev-dialog[open] { display: flex; flex-direction: column; }
+dialog#ev-dialog::backdrop { background: rgba(0,0,0,.45); }
+#ev-dialog .ev-opt { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--fg); white-space: nowrap; cursor: pointer; }
+.ev-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 16px 18px; }
+.ev-body h3 { margin: 14px 0 8px; font-size: 13px; display: flex; align-items: baseline; gap: 10px; }
+.ev-body h3:first-child { margin-top: 2px; }
+.ev-body h3 .ev-sum { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.ev-msg { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.ev-err { color: var(--bad); white-space: pre-wrap; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.ev-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+.ev-legend i { display: inline-block; width: 22px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+.ev-assign { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 14px; font-size: 15px;
+  padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fffffe; color: #000; }
+.ev-assign .row { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow-x: auto; }
+.ev-assign .sort { color: var(--muted); font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.ev-card { border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; margin: 0 0 8px; overflow: hidden; }
+.ev-card.t { border-left-color: var(--ok); } .ev-card.f { border-left-color: var(--bad); }
+.ev-card .ev-ch { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.ev-card .ev-ch a { color: var(--muted); cursor: pointer; text-decoration: underline dotted; }
+.ev-badge { font-weight: 700; font-size: 11.5px; padding: 0 8px; border-radius: 999px; border: 1px solid currentColor; }
+.ev-badge.t { color: var(--ok); } .ev-badge.f { color: var(--bad); } .ev-badge.u { color: var(--warn); }
+.ev-card .ev-f { padding: 8px 16px; overflow-x: auto; font-size: 16px; background: #fffffe; color: #000; }
+.ev-card .ev-f .katex-display { margin: 2px 0; }
+:root[data-theme="dark"] .ev-card .ev-f, :root[data-theme="dark"] .ev-assign { background: #1e1e1e; color: #d4d4d4; }
+#ev-dialog .tk-kw { color: #0000ff; } #ev-dialog .tk-num { color: #098658; } #ev-dialog .tk-str { color: #a31515; } #ev-dialog .tk-mut { color: #6a737d; }
+:root[data-theme="dark"] #ev-dialog .tk-kw { color: #569cd6; } :root[data-theme="dark"] #ev-dialog .tk-num { color: #b5cea8; }
+:root[data-theme="dark"] #ev-dialog .tk-str { color: #ce9178; } :root[data-theme="dark"] #ev-dialog .tk-mut { color: #8b949e; }
+/* Boolean atoms (comparisons, Boolean variables): green if true, red if false */
+#ev-dialog .ev-at { background: rgba(31, 138, 76, .16); box-shadow: inset 0 -2px 0 rgba(31, 138, 76, .75); border-radius: 3px; }
+#ev-dialog .ev-af { background: rgba(192, 57, 43, .16); box-shadow: inset 0 -2px 0 rgba(192, 57, 43, .8); border-radius: 3px; }
+:root[data-theme="dark"] #ev-dialog .ev-at { background: rgba(76, 194, 127, .2); box-shadow: inset 0 -2px 0 rgba(76, 194, 127, .8); }
+:root[data-theme="dark"] #ev-dialog .ev-af { background: rgba(240, 113, 103, .2); box-shadow: inset 0 -2px 0 rgba(240, 113, 103, .85); }
+#ev-dialog .ev-val { color: #8a2be2; font-weight: 600; } :root[data-theme="dark"] #ev-dialog .ev-val { color: #d7a8ff; }
+#ev-dialog .ev.ev-hover { outline: 1.5px solid var(--accent); outline-offset: 1px; border-radius: 3px; background-color: color-mix(in srgb, var(--accent) 10%, transparent); }
+#ev-tip { position: fixed; z-index: 100; pointer-events: none; max-width: min(560px, calc(100vw - 24px)); padding: 6px 9px; border-radius: 7px;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,.22); font-size: 12px; }
+#ev-tip[hidden] { display: none; }
+#ev-tip .term { color: var(--muted); font: 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+#ev-tip .val { font: 600 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; margin-top: 2px; }
+#ev-tip .val.t { color: var(--ok); } #ev-tip .val.f { color: var(--bad); }
 .status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .status .clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .status .elapsed { color: var(--fg); font-weight: 600; }
@@ -697,6 +741,16 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
   <div class="ap-head"><span class="ap-ic" aria-hidden="true">&fnof;</span><b>assert</b><span class="ap-line" id="ap-where"></span><span class="spacer"></span><button type="button" id="ap-close" title="Close (Esc)" aria-label="Close">&times;</button></div>
   <div class="ap-body" id="ap-body"></div>
 </div>
+<dialog id="ev-dialog" aria-labelledby="ev-title">
+  <div class="pv-head">
+    <h2 id="ev-title">Check the model against the assertions</h2>
+    <span class="pv-meta" id="ev-meta"></span>
+    <label class="ev-opt" title="Replace every variable in the formulas by its value"><input type="checkbox" id="ev-subst"> Values in formulas</label>
+    <button type="button" id="ev-close">Close</button>
+  </div>
+  <div class="ev-body" id="ev-body"></div>
+  <div id="ev-tip" hidden></div>
+</dialog>
 <dialog id="pv-dialog" aria-labelledby="pv-path">
   <div class="pv-head">
     <h2 id="pv-path" class="bench-path"></h2>
@@ -1533,7 +1587,10 @@ function texAtom(a) {
   return isKw(a) ? cls("tk-kw", texName(a)) : texName(a);
 }
 const ATOM = 10;
-function tex(e) {                                   // -> [LaTeX, precedence]
+// TEX_HOOK(e, [LaTeX, precedence]) may wrap the LaTeX of every subterm (the model check uses it)
+let TEX_HOOK = null;
+function tex(e) { const r = texRaw(e); return TEX_HOOK ? TEX_HOOK(e, r) : r; }
+function texRaw(e) {                                // -> [LaTeX, precedence]
   if (!Array.isArray(e)) return [texAtom(e), ATOM];
   if (!e.length) return ["()", ATOM];
   const [f, ...as] = e;
@@ -2031,19 +2088,27 @@ const hasProduceModels = () => splitArgs(argsIn.value).some(a => /^(--produce-mo
 const hasGetModel = () => /\(\s*get-model\s*\)/.test(getInput().replace(/;[^\n]*/g, ""));
 function modelHint() {
   const flag = hasProduceModels(), cmd = hasGetModel();
-  if (flag && cmd) return;
   const code = t => Object.assign(document.createElement("code"), { textContent: t });
   const box = document.createElement("div"); box.className = "model-hint";
   box.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="4.9" r="1" fill="currentColor"/><path d="M8 7.2v4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-  const msg = document.createElement("span");
-  msg.append("Want to see the satisfying assignment? Run with ");
-  if (!flag) msg.append(code("--produce-models"));
-  if (!flag && !cmd) msg.append(" and ");
-  if (!cmd) msg.append(code("(get-model)"));
-  msg.append(".");
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Show model" });
-  btn.onclick = runWithModel;
-  box.append(msg, btn);
+  const msg = document.createElement("span"), btns = document.createElement("span"); btns.className = "btns";
+  const check = Object.assign(document.createElement("button"), { type: "button", textContent: "Check assertions",
+    title: "Show every assertion under the model: which parts are true and which are false" });
+  check.onclick = () => checkModel(lastRun);
+  if (flag && cmd) {
+    msg.append("See the formula under this assignment: which assertions, and which parts of them, are true or false.");
+    check.className = "primary"; btns.append(check);
+  } else {
+    msg.append("Want to see the satisfying assignment? Run with ");
+    if (!flag) msg.append(code("--produce-models"));
+    if (!flag && !cmd) msg.append(" and ");
+    if (!cmd) msg.append(code("(get-model)"));
+    msg.append(", or check the assertions under it.");
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Show model" });
+    btn.onclick = runWithModel;
+    btns.append(btn, check);
+  }
+  box.append(msg, btns);
   log(box, "node");
 }
 function runWithModel() {
@@ -2080,6 +2145,7 @@ async function run() {
   else argv.push(s.file);
   if (s.argv0) argv.unshift(s.argv0);
 
+  lastRun = { solverName, args: argsIn.value, input, path: inputPath };
   out.textContent = ""; outBytes = 0; pending = [];
   resultEl.classList.add("hidden");
   // the solver reads its copy at s.file; show the input's real path instead
@@ -2144,6 +2210,333 @@ async function run() {
     module, argv, file: s.file, input,
   });
 }
+
+// ---------------------------------------------------------------------------
+// Check assertions: run cvc5 again on the input with (get-value ...) of every subterm of the
+// assertions active at the last (check-sat), then show the assignment and every assertion as a
+// formula: Boolean atoms green (true) or red (false), the value of any subterm on hover.
+// ---------------------------------------------------------------------------
+let lastRun = null;
+const EV_MAX_TERMS = 6000, EV_MAX_SHOWN = 300, EV_MAX_SRC = 30000;
+function topLevel(text) {                          // top-level commands: [{ start, end }] (end after the ")")
+  const cmds = []; let depth = 0, start = -1;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "|") { i = text.indexOf("|", i + 1); if (i < 0) break; continue; }
+    if (c === '"') { do { i = text.indexOf('"', i + 1); } while (i >= 0 && text[i + 1] === '"' && ++i); if (i < 0) break; continue; }
+    if (c === ";") { i = text.indexOf("\n", i); if (i < 0) break; continue; }
+    if (c === "(") { if (!depth++) start = i; }
+    else if (c === ")" && depth && !--depth) cmds.push({ start, end: i + 1 });
+  }
+  return cmds;
+}
+const ser = e => Array.isArray(e) ? "(" + e.map(ser).join(" ") + ")" : e;
+const BOOL_CONN = new Set(["and", "or", "not", "=>", "xor", "ite", "let", "!"]);
+const BINDERS = new Set(["forall", "exists", "lambda", "match", "set.comprehension"]);
+const hasBinder = e => Array.isArray(e) && (BINDERS.has(e[0]) || e.some(hasBinder));
+function evPrepare(input) {
+  const cmds = topLevel(input);
+  let lastCheck = -1;
+  cmds.forEach((c, k) => { if (/^\(\s*check-sat(-assuming)?[\s)]/.test(input.slice(c.start, c.start + 40))) lastCheck = k; });
+  if (lastCheck < 0) throw new Error("the input has no (check-sat).");
+  const consts = new Map();                       // name -> sort (declared and defined constants)
+  let scopes = [[]], line = 1, lpos = 0;
+  for (let k = 0; k <= lastCheck; k++) {
+    const { start, end } = cmds[k];
+    const head = /^\(\s*([^\s()]+)/.exec(input.slice(start, start + 60));
+    const name = head ? head[1] : "";
+    if (!["assert", "declare-const", "declare-fun", "define-fun", "define-const", "push", "pop", "reset", "reset-assertions"].includes(name)) continue;
+    const e = sexp(input.slice(start, end));
+    if (name === "assert") {
+      for (; lpos < start; lpos++) if (input.charCodeAt(lpos) === 10) line++;
+      scopes[scopes.length - 1].push({ term: e[1], line, src: end - start });
+    }
+    else if (name === "declare-const") consts.set(e[1], ser(e[2]));
+    else if (name === "define-const") consts.set(e[1], ser(e[2]));
+    else if ((name === "declare-fun" || name === "define-fun") && Array.isArray(e[2]) && !e[2].length) consts.set(e[1], ser(e[3]));
+    else if (name === "push") for (let n = +(e[1] ?? 1); n > 0; n--) scopes.push([]);
+    else if (name === "pop") for (let n = +(e[1] ?? 1); n > 0 && scopes.length > 1; n--) scopes.pop();
+    else { scopes = [[]]; if (name === "reset") consts.clear(); }
+  }
+  const asserts = scopes.flat();
+  // the terms to evaluate: the constants first, then every subterm (one entry per distinct text)
+  const terms = [], byText = new Map(), ids = new Map();
+  const add = (node, text) => {
+    let id = byText.get(text);
+    if (id === undefined) { if (terms.length >= EV_MAX_TERMS) return; id = terms.length; byText.set(text, id); terms.push({ text, node }); }
+    if (typeof node !== "string") ids.set(node, id);
+  };
+  for (const n of consts.keys()) add(n, n);
+  const visit = e => {
+    if (!Array.isArray(e)) return;
+    if (e[0] === "!") { visit(e[1]); return; }
+    if (e[0] === "_" || BINDERS.has(e[0])) return;            // a constant; bound variables inside
+    if (!hasBinder(e)) add(e, ser(e));
+    if (e[0] === "let") return;                                 // let-bound names inside
+    for (const x of e.slice(1)) visit(x);
+  };
+  for (const a of asserts) { if (typeof a.term === "string") add(a.term, a.term); visit(a.term); }
+  const cut = cmds[lastCheck].end;
+  const query = input.slice(0, cut) + "\n(get-value (" + terms.map(t => t.text).join("\n") + "))\n";
+  return { asserts, consts, terms, ids, byText, query, partial: terms.length >= EV_MAX_TERMS };
+}
+function runHidden(solverName, args, input, limitSec) {   // -> { stdout, stderr, code, error }
+  const s = SOLVERS[solverName];
+  let argv = splitArgs(args);
+  if (!argv.some(a => /^(--produce-models(=true)?|-m)$/.test(a))) argv.push("--produce-models");
+  if (argv.includes("{file}")) argv = argv.map(a => (a === "{file}" ? s.file : a)); else argv.push(s.file);
+  if (s.argv0) argv.unshift(s.argv0);
+  return compileSolver(solverName).then(module => new Promise(resolve => {
+    const worker = new Worker(workerUrl(s.kind));
+    let stdout = "", stderr = "";
+    const end = r => { clearTimeout(timer); worker.terminate(); evCancel = null; resolve({ stdout, stderr, ...r }); };
+    const timer = setTimeout(() => end({ error: `time limit (${limitSec} s) reached` }), limitSec * 1000);
+    evCancel = () => end({ error: "cancelled" });
+    worker.onmessage = e => {
+      const m = e.data;
+      if (m.type === "out") for (const [st, t] of m.chunks) { if (st === 1) stdout += t; else if (!/warning: unsupported syscall/.test(t)) stderr += t; }
+      else if (m.type === "done") end({ code: m.code, error: m.error });
+    };
+    worker.onerror = e => { e.preventDefault(); end({ error: e.message || "worker error" }); };
+    worker.postMessage({ glue: s.glue ? new URL(s.glue, location.href).href : null, factory: s.factory, module, argv, file: s.file, input });
+  }));
+}
+// cvc5 leaves ground terms over parametric bit-vector values unevaluated, e.g.
+// (pbvslt (int_to_pbv 1 1) (int_to_pbv 1 0)): evaluate them here.
+// Values: true/false, BigInt (Int), { w, v, p } (bit-vector of width w, value v; p: parametric)
+function evGround(e, env = new Map()) {
+  const big = x => typeof x === "bigint";
+  const bv = x => x && typeof x === "object" && "w" in x;
+  const mask = w => (1n << BigInt(w)) - 1n;
+  const mk = (w, v, p) => ({ w, v: BigInt.asUintN(w, v), p });
+  const sg = x => BigInt.asIntN(x.w, x.v);
+  if (!Array.isArray(e)) {
+    if (env.has(e)) { const v = env.get(e); if (v == null) throw 0; return v; }
+    if (e === "true") return true; if (e === "false") return false;
+    if (/^\d+$/.test(e)) return BigInt(e);
+    if (/^#b[01]+$/.test(e)) return mk(e.length - 2, BigInt("0" + e.slice(1)), false);
+    if (/^#x[0-9a-fA-F]+$/.test(e)) return mk(4 * (e.length - 2), BigInt("0" + e.slice(1)), false);
+    throw 0;
+  }
+  const [f, ...as] = e;
+  if (f === "_") { const m = /^bv(\d+)$/.exec(as[0]); if (m) return mk(+as[1], BigInt(m[1]), false); throw 0; }
+  if (f === "let") { const env2 = new Map(env); for (const [v, x] of as[0]) env2.set(v, evGround(x, env)); return evGround(as[1], env2); }
+  if (f === "!") return evGround(as[0], env);
+  if (f === "ite") { const c = evGround(as[0], env); if (typeof c !== "boolean") throw 0; return evGround(c ? as[1] : as[2], env); }
+  const a = as.map(x => evGround(x, env));
+  const same = () => { if (!a.every(bv) || a.some(x => x.w !== a[0].w)) throw 0; return a[0].w; };
+  const ints = () => { if (!a.every(big)) throw 0; };
+  const bools = () => { if (!a.every(x => typeof x === "boolean")) throw 0; };
+  const eq = (x, y) => bv(x) ? bv(y) && x.w === y.w && x.v === y.v : x === y;
+  if (Array.isArray(f) && f[0] === "_") {         // ((_ extract i j) t), ((_ zero_extend n) t), ...
+    const x = a[0]; if (!bv(x)) throw 0;
+    if (f[1] === "extract") return mk(+f[2] - +f[3] + 1, x.v >> BigInt(f[3]), x.p);
+    if (f[1] === "zero_extend") return mk(x.w + +f[2], x.v, x.p);
+    if (f[1] === "sign_extend") return mk(x.w + +f[2], sg(x), x.p);
+    throw 0;
+  }
+  const op = String(f).replace(/^p?bv/, "bv");
+  switch (f) {
+    case "not": bools(); return !a[0];
+    case "and": bools(); return a.every(Boolean);
+    case "or": bools(); return a.some(Boolean);
+    case "xor": bools(); return a.reduce((x, y) => x !== y);
+    case "=>": bools(); return a.slice(0, -1).some(x => !x) || a[a.length - 1];
+    case "=": return a.slice(1).every(y => eq(a[0], y));
+    case "distinct": return a.every((x, i) => a.every((y, j) => i === j || !eq(x, y)));
+    case "+": ints(); return a.reduce((x, y) => x + y);
+    case "*": ints(); return a.reduce((x, y) => x * y);
+    case "-": ints(); return a.length === 1 ? -a[0] : a.reduce((x, y) => x - y);
+    case "<": ints(); return a[0] < a[1]; case "<=": ints(); return a[0] <= a[1];
+    case ">": ints(); return a[0] > a[1]; case ">=": ints(); return a[0] >= a[1];
+    case "abs": ints(); return a[0] < 0n ? -a[0] : a[0];
+    case "div": case "mod": {                       // SMT-LIB: Euclidean division
+      ints(); const [x, y] = a; if (y === 0n) throw 0;
+      let q = x / y; if (x - q * y < 0n) q += y > 0n ? -1n : 1n;
+      return f === "div" ? q : x - q * y;
+    }
+    case "int.pow2": case "pow2": ints(); if (a[0] < 0n || a[0] > 100000n) throw 0; return 1n << a[0];
+    case "int_to_pbv": ints(); if (a[0] < 1n || a[0] > 100000n) throw 0; return mk(Number(a[0]), a[1], true);
+    case "pbvsize": if (!bv(a[0])) throw 0; return BigInt(a[0].w);
+    case "piand": case "iand": ints(); { const m = (1n << a[0]) - 1n; return (((a[1] % (m + 1n)) + m + 1n) % (m + 1n)) & (((a[2] % (m + 1n)) + m + 1n) % (m + 1n)); }
+    case "bv2nat": case "pbv_to_int": if (!bv(a[0])) throw 0; return a[0].v;
+    case "pextract": { const x = a[0]; if (!bv(x)) throw 0; const i = Number(a[1]), j = Number(a[2]); if (j < 0 || i < j || i >= x.w) throw 0; return mk(i - j + 1, x.v >> BigInt(j), true); }
+    case "pzero_extend": case "psign_extend": { const n = Number(a[0]), x = a[1]; if (!bv(x) || n < 0) throw 0; return mk(x.w + n, f === "pzero_extend" ? x.v : sg(x), true); }
+    case "pconcat": case "concat": if (!a.every(bv)) throw 0; return a.reduce((x, y) => mk(x.w + y.w, (x.v << BigInt(y.w)) | y.v, x.p || y.p));
+  }
+  if (!/^bv/.test(op)) throw 0;
+  const w = same(), [x, y] = a, P = a.some(z => z.p), M = mask(w);
+  switch (op) {
+    case "bvnot": return mk(w, ~x.v, P);
+    case "bvneg": return mk(w, -x.v, P);
+    case "bvadd": return a.reduce((u, z) => mk(w, u.v + z.v, P));
+    case "bvmul": return a.reduce((u, z) => mk(w, u.v * z.v, P));
+    case "bvsub": return mk(w, x.v - y.v, P);
+    case "bvand": return a.reduce((u, z) => mk(w, u.v & z.v, P));
+    case "bvor": return a.reduce((u, z) => mk(w, u.v | z.v, P));
+    case "bvxor": return a.reduce((u, z) => mk(w, u.v ^ z.v, P));
+    case "bvudiv": return mk(w, y.v === 0n ? M : x.v / y.v, P);
+    case "bvurem": return mk(w, y.v === 0n ? x.v : x.v % y.v, P);
+    case "bvshl": return mk(w, y.v >= BigInt(w) ? 0n : x.v << y.v, P);
+    case "bvlshr": return mk(w, y.v >= BigInt(w) ? 0n : x.v >> y.v, P);
+    case "bvashr": return mk(w, sg(x) >> (y.v >= BigInt(w) ? BigInt(w) : y.v), P);
+    case "bvult": return x.v < y.v; case "bvule": return x.v <= y.v; case "bvugt": return x.v > y.v; case "bvuge": return x.v >= y.v;
+    case "bvslt": return sg(x) < sg(y); case "bvsle": return sg(x) <= sg(y); case "bvsgt": return sg(x) > sg(y); case "bvsge": return sg(x) >= sg(y);
+  }
+  throw 0;
+}
+// subterms under a let use let-bound names, so cvc5 cannot evaluate them alone: evaluate them here
+// from the values of the constants
+function evLetFill(st) {
+  const env0 = new Map();
+  for (const n of st.consts.keys()) { try { env0.set(n, evGround(sexp(st.values[st.byText.get(n)]))); } catch (e) {} }
+  const walk = (e, env, inLet) => {
+    if (!Array.isArray(e)) return;
+    if (e[0] === "!") { walk(e[1], env, inLet); return; }
+    if (e[0] === "_" || BINDERS.has(e[0])) return;
+    if (e[0] === "let") {
+      const env2 = new Map(env);
+      for (const [v, x] of e[1]) { walk(x, env, inLet); let r = null; try { r = evGround(x, env); } catch (err) {} env2.set(v, r); }
+      walk(e[2], env2, true); return;
+    }
+    if (inLet && !st.ids.has(e)) {
+      try { const r = evGround(e, env); st.ids.set(e, st.terms.length); st.terms.push({ text: ser(e), node: e }); st.values.push(evSerVal(r)); } catch (err) {}
+    }
+    for (const x of e.slice(1)) walk(x, env, inLet);
+  };
+  for (const a of st.asserts) walk(a.term, env0, false);
+}
+function evSerVal(r) {
+  if (typeof r === "boolean") return String(r);
+  if (typeof r === "bigint") return r < 0n ? `(- ${-r})` : String(r);
+  return r.p ? `(int_to_pbv ${r.w} ${r.v})` : "#b" + r.v.toString(2).padStart(r.w, "0");
+}
+const EV_LITERAL = /^(true|false|-?\d+(\.\d+)?|#b[01]+|#x[0-9a-fA-F]+|\(- \d+(\.\d+)?\)|\(_ bv\d+ \d+\)|\(int_to_pbv \d+ \d+\))$/;
+function evNormalize(v) {                          // a value of cvc5 -> a literal where possible
+  if (EV_LITERAL.test(v)) return v;
+  try { return evSerVal(evGround(sexp(v))); } catch (e) { return v; }
+}
+const evDlg = $("ev-dialog"), evBody = $("ev-body"), evTip = $("ev-tip");
+let evCancel = null, evState = null;
+$("ev-close").onclick = () => evDlg.close();
+evDlg.addEventListener("close", () => { if (evCancel) evCancel(); evTip.hidden = true; });
+$("ev-subst").onchange = () => { if (evState) evRender(); };
+function evMsg(html) { evBody.innerHTML = `<div class="ev-msg">${html}</div>`; }
+async function checkModel(snap) {
+  if (!snap) return;
+  evState = null; $("ev-meta").textContent = snap.path ? snap.path.split("/").pop() : "";
+  if (!evDlg.open) evDlg.showModal();
+  evMsg('<span class="spin"></span> Reading the assertions…');
+  let prep;
+  try { prep = evPrepare(snap.input); }
+  catch (err) { evMsg(`Could not read the input: ${escHtml(String(err.message || err))}`); return; }
+  if (!prep.asserts.length) { evMsg("There are no assertions at the last <code>(check-sat)</code>."); return; }
+  evMsg(`<span class="spin"></span> Evaluating ${prep.terms.length.toLocaleString()} subterms of ${prep.asserts.length.toLocaleString()} assertion${prep.asserts.length > 1 ? "s" : ""} under the model…`);
+  const limit = Math.max(1, +$("timeout").value || 60);
+  let r;
+  try { [r] = await Promise.all([runHidden(snap.solverName, snap.args, prep.query, limit), loadKatex()]); }
+  catch (err) { evMsg(`Could not run the solver: ${escHtml(String(err.message || err))}`); return; }
+  if (!evDlg.open) return;
+  const fail = why => { evBody.innerHTML = `<div class="ev-msg">${why}</div>`; if (r.stdout || r.stderr || r.error) { const pre = document.createElement("pre"); pre.className = "ev-err"; pre.textContent = [r.error, r.stdout.slice(-4000), r.stderr.slice(-4000)].filter(Boolean).join("\n"); evBody.append(pre); } };
+  const lines = r.stdout.split("\n").map(l => l.trim());
+  const res = lines.find(l => l === "sat" || l === "unsat" || l === "unknown");
+  if (r.error && !res) { fail("The solver did not finish:"); return; }
+  if (res && res !== "sat") { fail(`The last <code>(check-sat)</code> answered <b>${res}</b> this time, so there is no model to check.`); return; }
+  // the get-value answer: the last top-level list of the output
+  let ans = null;
+  try { const c = topLevel(r.stdout); if (c.length) ans = sexp(r.stdout.slice(c[c.length - 1].start, c[c.length - 1].end)); } catch (e) {}
+  if (!Array.isArray(ans) || ans[0] === "error" || ans.length !== prep.terms.length) { fail("The solver could not evaluate the assertions:"); return; }
+  prep.values = ans.map(p => evNormalize(ser(p[p.length - 1])));
+  evLetFill(prep);
+  evState = prep;
+  evRender();
+}
+function evValTex(v) { const h = TEX_HOOK; TEX_HOOK = null; try { return tex(sexp(v))[0]; } catch (e) { return texName(v); } finally { TEX_HOOK = h; } }
+function evRender() {
+  const st = evState, subst = $("ev-subst").checked;
+  const valOf = id => st.values[id];
+  const idOf = e => typeof e === "string" ? (st.consts.has(e) ? st.byText.get(e) : undefined) : st.ids.get(e);
+  const katexOpts = { displayMode: true, throwOnError: false, strict: "ignore", maxExpand: 20000, trust: c => c.command === "\\htmlClass" };
+  TEX_HOOK = (e, r) => {
+    const id = idOf(e);
+    if (id === undefined) return r;
+    const v = valOf(id), boolAtom = (v === "true" || v === "false") && !(Array.isArray(e) && BOOL_CONN.has(e[0]));
+    let body = r[0], prec = r[1];
+    if (subst && typeof e === "string") { body = cls("ev-val", evValTex(v)); prec = /^\(- /.test(v) ? 5 : ATOM; }
+    return [`\\htmlClass{ev ev-${id}${boolAtom ? (v === "true" ? " ev-at" : " ev-af") : ""}}{${body}}`, prec];
+  };
+  const frag = document.createDocumentFragment();
+  try {
+    // the assignment
+    const names = [...st.consts.keys()];
+    const h1 = document.createElement("h3"); h1.innerHTML = `Assignment <span class="ev-sum">${names.length} constant${names.length === 1 ? "" : "s"}</span>`;
+    frag.append(h1);
+    if (names.length) {
+      const grid = document.createElement("div"); grid.className = "ev-assign";
+      for (const n of names) {
+        const row = document.createElement("div"); row.className = "row";
+        const f = document.createElement("span");
+        const h = TEX_HOOK; TEX_HOOK = null;
+        try { katex.render(`${texAtom(n)} = ${cls("ev-val", evValTex(valOf(st.byText.get(n))))}`, f, { ...katexOpts, displayMode: false }); } finally { TEX_HOOK = h; }
+        const so = Object.assign(document.createElement("span"), { className: "sort", textContent: st.consts.get(n) });
+        row.title = `${n} = ${valOf(st.byText.get(n))}`;
+        row.append(f, so); grid.append(row);
+      }
+      frag.append(grid);
+    }
+    // the assertions
+    const truth = st.asserts.map(a => { const id = idOf(a.term); return id === undefined ? "u" : valOf(id) === "true" ? "t" : valOf(id) === "false" ? "f" : "u"; });
+    const nT = truth.filter(x => x === "t").length, nF = truth.filter(x => x === "f").length, nU = truth.length - nT - nF;
+    const h2 = document.createElement("h3");
+    h2.innerHTML = `Assertions <span class="ev-sum">${nT} true · ${nF} false${nU ? ` · ${nU} not evaluated` : ""}</span>`;
+    frag.append(h2);
+    const lg = document.createElement("div"); lg.className = "ev-legend";
+    lg.innerHTML = '<span><i class="ev-at"></i>true</span><span><i class="ev-af"></i>false</span><span>Hover over any part of a formula to see its value.</span>' +
+      (st.partial ? `<span>Only the first ${EV_MAX_TERMS.toLocaleString()} subterms were evaluated.</span>` : "");
+    frag.append(lg);
+    st.asserts.slice(0, EV_MAX_SHOWN).forEach((a, k) => {
+      const card = document.createElement("div"); card.className = "ev-card " + truth[k];
+      const ch = document.createElement("div"); ch.className = "ev-ch";
+      ch.innerHTML = `<span class="ev-badge ${truth[k]}">${{ t: "✓ true", f: "✗ false", u: "? not evaluated" }[truth[k]]}</span> assertion ${k + 1}`;
+      const go = Object.assign(document.createElement("a"), { textContent: `line ${a.line}`, title: "Show in the editor" });
+      go.onclick = () => { evDlg.close(); if (a.line <= editor.lineCount()) { editor.setCursor({ line: a.line - 1, ch: 0 }); editor.scrollIntoView(null, 80); editor.focus(); } };
+      ch.append(go);
+      const f = document.createElement("div"); f.className = "ev-f";
+      if (a.src > EV_MAX_SRC) f.innerHTML = `<span class="ev-msg">Too large to show as a formula (${a.src.toLocaleString()} characters).</span>`;
+      else katex.render(assertTex(a.term), f, katexOpts);
+      card.append(ch, f); frag.append(card);
+    });
+    if (st.asserts.length > EV_MAX_SHOWN) {
+      const more = document.createElement("div"); more.className = "ev-msg";
+      more.textContent = `${(st.asserts.length - EV_MAX_SHOWN).toLocaleString()} more assertions are not shown.`;
+      frag.append(more);
+    }
+  } finally { TEX_HOOK = null; }
+  evBody.replaceChildren(frag);
+}
+// hover: the value of the innermost subterm under the pointer
+let evHover = null;
+evBody.addEventListener("mousemove", e => {
+  const el = e.target.closest && e.target.closest("#ev-dialog .ev");
+  if (el !== evHover) {
+    if (evHover) evHover.classList.remove("ev-hover");
+    evHover = el;
+    if (!el || !evState) { evTip.hidden = true; return; }
+    el.classList.add("ev-hover");
+    const id = +/\bev-(\d+)\b/.exec(el.className)[1], t = evState.terms[id], v = evState.values[id];
+    const term = t.text.length > 160 ? t.text.slice(0, 160) + " …" : t.text;
+    evTip.innerHTML = `<div class="term">${escHtml(term)}</div><div class="val${v === "true" ? " t" : v === "false" ? " f" : ""}">= ${escHtml(v.length > 400 ? v.slice(0, 400) + " …" : v)}</div>`;
+    evTip.hidden = false;
+  }
+  if (!evTip.hidden) {
+    const w = evTip.offsetWidth, h = evTip.offsetHeight;
+    let x = e.clientX + 14, y = e.clientY + 16;
+    if (x + w > innerWidth - 8) x = Math.max(8, e.clientX - w - 10);
+    if (y + h > innerHeight - 8) y = Math.max(8, e.clientY - h - 12);
+    evTip.style.left = x + "px"; evTip.style.top = y + "px";
+  }
+});
+evBody.addEventListener("mouseleave", () => { if (evHover) evHover.classList.remove("ev-hover"); evHover = null; evTip.hidden = true; });
 
 // ---------------------------------------------------------------------------
 // Init
