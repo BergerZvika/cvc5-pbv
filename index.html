@@ -516,7 +516,8 @@ dialog#args-dialog::backdrop { background: rgba(0,0,0,.45); }
 .val .vi:hover, .val .vi[aria-expanded="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .val .vfull { grid-column: 1 / -1; font-size: 12.5px; line-height: 1.5; color: var(--fg); background: var(--panel); border: 1px solid var(--border);
   border-radius: 6px; padding: 6px 10px; margin: 2px 0 6px 24px; white-space: pre-wrap; word-break: break-word; }
-.ad-foot { padding: 7px 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.ad-foot { padding: 7px 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.ad-foot > span { flex: 1; min-width: 0; }
 @media (max-width: 720px) { .ad-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
   .ad-list { border-right: 0; border-bottom: 1px solid var(--border); } }
 /* benchmark rows with a preview (eye) button, and the preview window */
@@ -739,7 +740,7 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
     <div id="ad-list" class="ad-list" role="listbox" aria-label="cvc5 options"></div>
     <div id="ad-detail" class="ad-detail"></div>
   </div>
-  <div class="ad-foot" id="ad-foot"></div>
+  <div class="ad-foot"><span id="ad-foot"></span><a class="bd-zenodo" href="https://cvc5.github.io/docs/cvc5-1.0.2/options.html" target="_blank" rel="noopener" title="The cvc5 options reference (cvc5 documentation)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>cvc5 options</a></div>
 </dialog>
 <div id="assert-pop" role="dialog" aria-label="Assertion as a formula" hidden>
   <div class="ap-head"><span class="ap-ic" aria-hidden="true">&fnof;</span><b>assert</b><span class="ap-line" id="ap-where"></span><span class="spacer"></span><button type="button" id="ap-close" title="Close (Esc)" aria-label="Close">&times;</button></div>
