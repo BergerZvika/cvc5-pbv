@@ -559,7 +559,11 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
 .bd-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-item .meta { flex: none; color: var(--muted); font-size: 12px; font-family: system-ui, sans-serif; }
 .bd-item .desc { color: var(--muted); font-family: system-ui, sans-serif; font-size: 12px; margin-left: 6px; }
-.bd-foot { padding: 7px 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.bd-foot { padding: 7px 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.bd-foot > span { flex: 1; min-width: 0; }
+.bd-zenodo { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 6px; font-weight: 600; text-decoration: none;
+  color: var(--accent-fg); background: var(--accent); border: 1px solid var(--accent); }
+.bd-zenodo:hover { filter: brightness(1.08); }
 .bd-empty { padding: 18px 14px; color: var(--muted); }
 
 
@@ -768,7 +772,7 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
   </div>
   <nav class="bd-crumbs" id="bd-crumbs" aria-label="Folder"></nav>
   <div class="bd-list" id="bd-list" role="list"></div>
-  <div class="bd-foot" id="bd-foot"></div>
+  <div class="bd-foot"><span id="bd-foot"></span><a class="bd-zenodo" href="https://zenodo.org/records/16740866" target="_blank" rel="noopener" title="Download all benchmarks from Zenodo"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>Zenodo</a></div>
 </dialog>
 
 <script>
