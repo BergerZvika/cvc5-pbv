@@ -784,7 +784,7 @@ const SOLVERS = {
 // always passed to cvc5 (every configuration of the paper uses them; Solve* in the figure)
 const BASE       = "--nl-ext-tplanes --full-saturate-quant";
 const PIAND      = "--piand-lemmas=complement,mask,mask-sym,subset-trans,pow2-idiom";
-const EXP_CORE   = "--exp-solver=rewrites,lemmas,phasing --exp-preprocess=multiply --fermat-little-theorem";
+const EXP_CORE   = "--exp-solver=rewrites,lemmas --exp-preprocess=multiply --fermat-little-theorem";
 
 // [id, label, solver, args, description]
 const CONFIGS = [
@@ -799,8 +799,7 @@ const CONFIGS = [
   ["cvc5+pre",            "cvc5+pre",        "cvc5", `--exp-preprocess=multiply`, "\\confcvcpre (Table exp; Table 14 row mul)."],
   ["cvc5-div",            "cvc5+pre-div",             "cvc5", `--exp-preprocess=div`, "Table 14 row div."],
   ["cvc5-common",         "cvc5+pre-common",          "cvc5", `--exp-preprocess=common`, "Table 14 row common."],
-  ["cvc5+exp-no-phasing", "cvc5+exp-noph",      "cvc5", `--exp-solver=rewrites,lemmas`, "\\confcvcplusexpnophase (Table exp)."],
-  ["cvc5+exp",            "cvc5+exp",                   "cvc5", `--exp-solver=rewrites,lemmas,phasing`, "\\confcvcplusexp (Table exp)."],
+  ["cvc5+exp",            "cvc5+exp",                   "cvc5", `--exp-solver=rewrites,lemmas`, "\\confcvcplusexp (Table exp)."],
 ];
 const CONFIG_BY_ID = Object.fromEntries(CONFIGS.map(c => [c[0], c]));
 
@@ -910,7 +909,7 @@ const COMPONENTS = {
   red:    { type: "opt",   name: "--exp-preprocess", value: "multiply", what: "exp reducer (preprocessing)" },
   lrwa:   { type: "list",  name: "--learned-rewrite-rules", value: "int", what: "learned integer rewrites (mod reducer)" },
   fermat: { type: "flag",  name: "--fermat-little-theorem",      what: "Fermat's little theorem" },
-  exp:    { type: "opt",   name: "--exp-solver", value: "rewrites,lemmas,phasing", what: "exp solver" },
+  exp:    { type: "opt",   name: "--exp-solver", value: "rewrites,lemmas", what: "exp solver" },
   iand:   { type: "opt",   name: "--piand-lemmas", value: PIAND.split("=")[1], what: "parametric iand lemmas" },
 };
 const optTok = (toks, name) => toks.findIndex(t => t.startsWith(name + "="));
