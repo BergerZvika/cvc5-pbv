@@ -172,6 +172,18 @@ button:disabled { opacity: .55; cursor: default; }
 #assert-pop .ap-msg { color: var(--muted); font-size: 13px; }
 .cm-s-vs-dark .CodeMirror-matchingbracket { color: inherit !important; background: #0064001a; outline: 1px solid #888888; }
 .out-body { position: relative; }
+.out-tabs { display: flex; gap: 4px; padding: 5px 8px 0; border-bottom: 1px solid var(--border); overflow-x: auto; flex: none; }
+.out-tab { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 240px; padding: 3px 4px 3px 10px; font-size: 12px;
+  border-radius: 6px 6px 0 0; border-bottom: 0; margin-bottom: -1px; color: var(--muted); background: transparent; }
+.out-tab .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.out-tab[aria-selected="true"] { color: var(--fg); background: var(--panel); border-color: var(--border); border-bottom: 1px solid var(--panel); font-weight: 600; }
+.out-tab:disabled { cursor: default; opacity: .5; }
+.out-tab .res { font-weight: 700; font-size: 11px; }
+.out-tab .res.unsat, .out-tab .res.sat { color: var(--ok); }
+.out-tab .res.unknown, .out-tab .res.timeout { color: var(--warn); }
+.out-tab .res.error { color: var(--bad); }
+.out-tab .x { border: 0; background: none; padding: 0 4px; min-width: 0; font-size: 14px; line-height: 1; color: var(--muted); border-radius: 4px; }
+.out-tab .x:hover { color: var(--fg); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 #output { margin: 0; padding: 10px; height: 62vh; min-height: 300px; overflow: auto; white-space: pre-wrap; word-break: break-word;
   font: var(--out-fs, 13px)/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); border-radius: 0 0 8px 8px; }
 #output .err { color: var(--err); }
@@ -702,7 +714,12 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
       <button id="copy" title="Copy output">Copy</button>
       <button id="clear" title="Clear output">Clear</button>
       <span class="zoom" role="group" aria-label="Output text size" data-zoom="out"><button type="button" data-step="-1" title="Smaller output text" aria-label="Smaller output text"><span class="za">A</span>&minus;</button><button type="button" data-step="1" title="Larger output text" aria-label="Larger output text"><span class="za">A</span>+</button></span>
+      <span class="ddgrp"><button id="out-options" type="button" class="dd-more solo" aria-haspopup="true" aria-expanded="false" aria-controls="out-options-menu" title="Output options: where a new run goes">Options<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div id="out-options-menu" class="dd-menu" hidden>
+          <div class="dd-row"><span>New run</span><span class="seg" id="run-mode" role="group" aria-label="New run"><button type="button" data-mode="same" title="Each run replaces the output">Same window</button><button type="button" data-mode="tab" title="Each run opens a new tab; earlier runs stay in their tabs">New tab</button></span></div>
+        </div></span>
     </div>
+    <div id="out-tabs" class="out-tabs" role="tablist" aria-label="Runs" hidden></div>
     <div class="out-body">
     <pre id="output"></pre>
     <div id="setup" class="setup" hidden>
@@ -2071,6 +2088,74 @@ function setResult(r) {
   resultEl.className = "result " + r; resultEl.textContent = r; resultEl.classList.remove("hidden");
 }
 
+// Output tabs (Options ▸ New run): with "New tab" every run gets its own tab; with "Same window" a run replaces
+// the output of the selected tab. The selected tab's output lives in #output; the others keep theirs detached.
+let runMode = "same", runCount = 0, outActive = -1;
+const outTabs = [];                                 // { label, frag, res, scroll }
+function stashOut(t) {
+  t.frag = document.createDocumentFragment(); t.frag.append(...out.childNodes);
+  t.res = resultEl.classList.contains("hidden") ? null : resultEl.textContent; t.scroll = out.scrollTop;
+}
+function loadOut(i) {
+  const t = outTabs[i]; outActive = i;
+  out.replaceChildren(t.frag || ""); t.frag = null;
+  if (t.res) setResult(t.res); else resultEl.classList.add("hidden");
+  out.scrollTop = t.scroll || 0;
+}
+function selectOutTab(i) {
+  if (running || i === outActive) return;
+  if (outActive >= 0) stashOut(outTabs[outActive]);
+  loadOut(i); renderOutTabs();
+}
+function closeOutTab(i) {
+  if (running && i === outActive) return;
+  const wasActive = i === outActive;
+  outTabs.splice(i, 1);
+  if (wasActive) {
+    outActive = -1; out.replaceChildren(); resultEl.classList.add("hidden");
+    if (outTabs.length) loadOut(Math.min(i, outTabs.length - 1));
+  } else if (i < outActive) outActive--;
+  renderOutTabs();
+}
+function outTabForRun() {                           // called by run() just before it clears the output
+  const label = `#${++runCount} ${inputPath.split("/").pop()}`;
+  if (runMode === "tab") {
+    if (outActive >= 0) stashOut(outTabs[outActive]);
+    else if (out.childNodes.length) { const t = { label: "Earlier output" }; stashOut(t); outTabs.push(t); }
+    outTabs.push({ label }); outActive = outTabs.length - 1;
+  } else if (outActive >= 0) outTabs[outActive].label = label;
+  else { outTabs.push({ label }); outActive = 0; }   // the tab bar shows once there is a second tab
+  renderOutTabs();
+}
+function renderOutTabs() {
+  const bar = $("out-tabs");
+  bar.hidden = !(outTabs.length > 1 || (runMode === "tab" && outTabs.length));
+  bar.replaceChildren(...outTabs.map((t, i) => {
+    const sel = i === outActive;
+    const res = sel ? (resultEl.classList.contains("hidden") ? null : resultEl.textContent) : t.res;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "out-tab"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(sel));
+    b.disabled = !!running && !sel; b.title = t.label + (res ? ` (${res})` : "");
+    b.append(Object.assign(document.createElement("span"), { className: "lbl", textContent: t.label }));
+    if (res) b.append(Object.assign(document.createElement("span"), { className: "res " + res, textContent: res }));
+    if (!(running && sel)) {
+      const x = Object.assign(document.createElement("span"), { className: "x", textContent: "×", title: "Close this tab" });
+      x.setAttribute("role", "button"); x.setAttribute("aria-label", "Close " + t.label);
+      x.onclick = e => { e.stopPropagation(); closeOutTab(i); };
+      b.append(x);
+    }
+    b.onclick = () => selectOutTab(i);
+    return b;
+  }));
+  const a = bar.querySelector('[aria-selected="true"]'); if (a) a.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function setRunMode(m, save) {
+  runMode = m === "tab" ? "tab" : "same";
+  for (const b of $("run-mode").children) b.setAttribute("aria-pressed", String(b.dataset.mode === runMode));
+  if (save) { try { localStorage.setItem("runMode", runMode); } catch (e) {} }
+  renderOutTabs();
+}
+
 // ---------------------------------------------------------------------------
 // Running: one fresh Web Worker per run (so Cancel / timeout can terminate it);
 // the compiled WebAssembly.Module is cached and passed to each worker.
@@ -2235,6 +2320,8 @@ function splitArgs(s) {
 }
 
 let running = null; // { worker, timer, start, stdout }
+$("run-mode").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setRunMode(b.dataset.mode, true); });
+try { setRunMode(localStorage.getItem("runMode"), false); } catch (e) { setRunMode("same", false); }
 function finish(result, extra) {
   if (!running) return;
   const { worker, timer, start, ticker } = running;
@@ -2248,6 +2335,7 @@ function finish(result, extra) {
   if (result === "sat") modelHint();
   setStatus(`Finished in ${secs} s`);
   runBtn.textContent = "Run"; runBtn.classList.add("primary");
+  renderOutTabs();
 }
 // sat without a model: suggest --produce-models and (get-model), and offer to run again with both
 const hasProduceModels = () => splitArgs(argsIn.value).some(a => /^(--produce-models(=true)?|-m)$/.test(a));
@@ -2260,7 +2348,8 @@ function modelHint() {
   const msg = document.createElement("span"), btns = document.createElement("span"); btns.className = "btns";
   const check = Object.assign(document.createElement("button"), { type: "button", textContent: "Check assertions",
     title: "Show every assertion under the model: which parts are true and which are false" });
-  check.onclick = () => checkModel(lastRun);
+  const thisRun = lastRun;                  // this tab's run, also after later runs in other tabs
+  check.onclick = () => checkModel(thisRun);
   if (flag && cmd) {
     msg.append("See the formula under this assignment: which assertions, and which parts of them, are true or false.");
     check.className = "primary"; btns.append(check);
@@ -2312,6 +2401,7 @@ async function run() {
   if (s.argv0) argv.unshift(s.argv0);
 
   lastRun = { solverName, args: argsIn.value, input, path: inputPath };
+  outTabForRun();                                     // New run: Same window / New tab
   out.textContent = ""; outBytes = 0; pending = [];
   resultEl.classList.add("hidden");
   // the solver reads its copy at s.file; show the input's real path instead
