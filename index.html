@@ -174,6 +174,8 @@ button:disabled { opacity: .55; cursor: default; }
 .out-body { position: relative; }
 .out-tabs { display: flex; gap: 4px; padding: 5px 8px 0; border-bottom: 1px solid var(--border); overflow-x: auto; flex: none; }
 .out-tabs[hidden] { display: none; }
+.out-tabs .tab-add { flex: none; padding: 0 9px; margin: 0 0 2px 2px; font-size: 16px; line-height: 1; min-width: 0; border-color: transparent; background: none; color: var(--muted); }
+.out-tabs .tab-add:hover { color: var(--accent); border-color: var(--border); }
 /* Compare: the output pane becomes a second input */
 #out-pane:not(.comparing) > .cmp, #out-pane.comparing > .out-head, #out-pane.comparing > .out-tabs, #out-pane.comparing > .out-body { display: none !important; }
 .cmp-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
@@ -714,10 +716,12 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
         <div id="options-menu" class="dd-menu" hidden>
           <div class="dd-row"><span>Wrap lines</span><span class="seg" id="wrap-mode" role="group" aria-label="Wrap lines"><button type="button" data-mode="off" title="No wrapping: long lines scroll sideways">Off</button><button type="button" data-mode="window" title="Long lines continue on the next line, one tab in">Window</button><button type="button" data-mode="split" title="A term too long for the box, and every ite, gets one operand per line">Terms</button></span></div>
           <div class="dd-row"><span>Text size</span><span class="zoom" role="group" aria-label="Input text size" data-zoom="in"><button type="button" data-step="-1" title="Smaller input text" aria-label="Smaller input text"><span class="za">A</span>&minus;</button><button type="button" data-step="1" title="Larger input text" aria-label="Larger input text"><span class="za">A</span>+</button></span></div>
+          <div class="dd-row"><span>Tabs</span><span class="seg" id="in-tab-mode" role="group" aria-label="Tabs"><button type="button" data-mode="off" title="Opening a benchmark replaces the input">Off</button><button type="button" data-mode="on" title="Each benchmark opens in a new tab; + opens an empty one">On</button></span></div>
           <button type="button" class="dd-item icon-item" id="download"><span>Save the benchmark</span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
           <button type="button" class="dd-item" id="compare-btn">Compare with another benchmark</button>
         </div></span>
     </div>
+    <div id="in-tabs" class="out-tabs" role="tablist" aria-label="Inputs" hidden></div>
     <div id="big-banner" class="big-banner" hidden>
       <span id="big-text"></span>
       <button type="button" id="big-load">Load all into the editor</button>
@@ -1488,9 +1492,12 @@ async function openBenchmark(path, shown, text) {
       return;
     }
     if (text === undefined) $("bd-foot").textContent = `Loading ${shownPath(shown || path)}…`;
-    setInput(text !== undefined ? text : await fetchBenchmark(path));
+    const txt = text !== undefined ? text : await fetchBenchmark(path);
+    inTabForOpen();                                 // Tabs on: a new tab
+    setInput(txt);
     setInputName(shownPath(shown || path));
     inputPath = "benchmarks/" + path;
+    renderInTabs();
     $("bench-dialog").close();
   } catch (err) { $("bd-foot").textContent = `Could not load ${path}: ${err.message}`; }
 }
@@ -1542,9 +1549,12 @@ let benchSearchTimer = 0;
 $("bd-search").addEventListener("input", () => { clearTimeout(benchSearchTimer); benchSearchTimer = setTimeout(() => benchTree && renderBench(), 120); });
 $("file").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  setInput(await f.text());
+  const txt = await f.text();
+  inTabForOpen();
+  setInput(txt);
   setInputName(f.name);
   inputPath = f.name;
+  renderInTabs();
   e.target.value = "";
 };
 $("download").onclick = () => {
@@ -1755,6 +1765,7 @@ $("cmp-swap").onclick = () => {                     // the two sides trade text,
   const right = { text: cmpFull !== null ? cmpFull : cmpEditor.getValue(), name: $("cmp-name").textContent, path: cmpPath };
   setInput(right.text); setInputName(right.name); inputPath = right.path;
   setCompareText(left.text, left.name, left.path);
+  renderInTabs();
   scheduleDiff();
 };
 editor.on("changes", () => { if (comparing) scheduleDiff(); });
@@ -1851,6 +1862,80 @@ function runDiff() {
   else st.replaceChildren(Object.assign(document.createElement("span"), { className: "del", textContent: `−${del.size}` }), " ",
     Object.assign(document.createElement("span"), { className: "ins", textContent: `+${ins.size}` }), " lines");
 }
+
+// ---------------------------------------------------------------------------
+// Input tabs (input Options ▸ Tabs): each tab is its own CodeMirror document with its name, path, and state
+// ---------------------------------------------------------------------------
+let inTabsOn = false, inActive = 0;
+const inTabs = [];                                  // { doc, name, path, big, bigText, split }
+function inCapture(t) {
+  t.doc = editor.getDoc(); t.name = $("bench-name").textContent; t.path = inputPath;
+  t.big = bigInput; t.bigText = $("big-text").textContent; t.split = splitState;
+}
+function inEnsure() { if (!inTabs.length) { const t = {}; inCapture(t); inTabs.push(t); inActive = 0; } }
+function inLoad(i) {
+  const t = inTabs[i]; inActive = i;
+  if (comparing) clearDiff();                       // the marks belong to the document being left
+  editor.swapDoc(t.doc);
+  setInputName(t.name); inputPath = t.path; bigInput = t.big || null; splitState = t.split || null;
+  editor.setOption("readOnly", !!bigInput);
+  $("big-text").textContent = t.bigText || ""; $("big-banner").hidden = !bigInput;
+  editor.refresh(); editor.focus();
+  if (comparing) scheduleDiff();
+}
+function inSelect(i) { inEnsure(); if (i === inActive) return; inCapture(inTabs[inActive]); inLoad(i); renderInTabs(); }
+function inNew(name = "Untitled", path = "input.smt2") {
+  inEnsure(); inCapture(inTabs[inActive]);
+  inTabs.push({ doc: CodeMirror.Doc("", "smt2"), name, path, big: null, bigText: "", split: null });
+  inLoad(inTabs.length - 1); renderInTabs();
+}
+function inClose(i) {
+  if (inTabs.length < 2) return;
+  if (i === inActive) { inTabs.splice(i, 1); inLoad(Math.min(i, inTabs.length - 1)); }
+  else { inTabs.splice(i, 1); if (i < inActive) inActive--; }
+  renderInTabs();
+}
+// before a benchmark or file is opened: with Tabs on, open it in a new tab (an empty Untitled tab is reused)
+function inTabForOpen() {
+  if (!inTabsOn) return;
+  inEnsure();
+  if ($("bench-name").textContent === "Untitled" && editor.getValue() === "" && !bigInput) return;
+  inNew();
+}
+function renderInTabs() {
+  const bar = $("in-tabs");
+  bar.hidden = !(inTabsOn || inTabs.length > 1);
+  if (bar.hidden) return;
+  inEnsure(); inCapture(inTabs[inActive]);
+  const items = inTabs.map((t, i) => {
+    const sel = i === inActive, b = document.createElement("button");
+    b.type = "button"; b.className = "out-tab"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(sel));
+    b.title = t.name;
+    b.append(Object.assign(document.createElement("span"), { className: "lbl", textContent: t.name.split("/").pop() || "Untitled" }));
+    if (inTabs.length > 1) {
+      const x = Object.assign(document.createElement("span"), { className: "x", textContent: "×", title: "Close this tab" });
+      x.setAttribute("role", "button"); x.setAttribute("aria-label", "Close " + t.name);
+      x.onclick = e => { e.stopPropagation(); inClose(i); };
+      b.append(x);
+    }
+    b.onclick = () => inSelect(i);
+    return b;
+  });
+  const add = Object.assign(document.createElement("button"), { type: "button", className: "tab-add", textContent: "+", title: "New empty tab" });
+  add.setAttribute("aria-label", "New empty tab");
+  add.onclick = () => inNew();
+  bar.replaceChildren(...items, add);
+  const a = bar.querySelector('[aria-selected="true"]'); if (a) a.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function setInTabs(on, save) {
+  inTabsOn = on;
+  for (const b of $("in-tab-mode").children) b.setAttribute("aria-pressed", String((b.dataset.mode === "on") === on));
+  if (save) { try { localStorage.setItem("inTabs", on ? "1" : "0"); } catch (e) {} }
+  renderInTabs();
+  editor.refresh();
+}
+$("in-tab-mode").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setInTabs(b.dataset.mode === "on", true); });
+try { setInTabs(localStorage.getItem("inTabs") === "1", false); } catch (e) { setInTabs(false, false); }
 
 // the ▾ menus (Benchmarks / Open, Wrap): an item that is a button closes its menu
 const ddClosers = [];
@@ -3006,6 +3091,7 @@ evBody.addEventListener("mouseleave", () => { if (evHover) evHover.classList.rem
   setInput(DEFAULT_INPUT.text);
   setInputName(shownPath(DEFAULT_INPUT.path));
   inputPath = "benchmarks/" + DEFAULT_INPUT.path;
+  renderInTabs();
   cfgSel.dataset.prev = cfgSel.value;
   if (location.protocol === "file:") { log(FILE_PROTOCOL_HELP + "\n", "err"); setStatus("Cannot run from file://"); }
 })();
