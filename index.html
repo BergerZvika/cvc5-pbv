@@ -231,7 +231,7 @@ button:disabled { opacity: .55; cursor: default; }
 .dd-menu label { color: var(--fg); }
 .dd-menu .dd-item { width: 100%; border: 0; background: none; text-align: left; flex-direction: column; gap: 0; }
 .dd-menu label:hover, .dd-menu .dd-item:hover, .dd-menu .dd-item:focus-visible { background: color-mix(in srgb, var(--accent) 10%, transparent); outline: none; }
-.dd-menu .dd-item.icon-item { flex-direction: row; align-items: center; gap: 8px; }
+.dd-menu .dd-item.icon-item { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
 .dd-menu .dd-item.icon-item svg { flex: none; color: var(--accent); }
 .dd-menu small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
 .dd-menu input { margin-top: 2px; accent-color: var(--accent); }
@@ -714,7 +714,7 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
         <div id="options-menu" class="dd-menu" hidden>
           <div class="dd-row"><span>Wrap lines</span><span class="seg" id="wrap-mode" role="group" aria-label="Wrap lines"><button type="button" data-mode="off" title="No wrapping: long lines scroll sideways">Off</button><button type="button" data-mode="window" title="Long lines continue on the next line, one tab in">Window</button><button type="button" data-mode="split" title="A term too long for the box, and every ite, gets one operand per line">Terms</button></span></div>
           <div class="dd-row"><span>Text size</span><span class="zoom" role="group" aria-label="Input text size" data-zoom="in"><button type="button" data-step="-1" title="Smaller input text" aria-label="Smaller input text"><span class="za">A</span>&minus;</button><button type="button" data-step="1" title="Larger input text" aria-label="Larger input text"><span class="za">A</span>+</button></span></div>
-          <button type="button" class="dd-item icon-item" id="download"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Save the benchmark</span></button>
+          <button type="button" class="dd-item icon-item" id="download"><span>Save the benchmark</span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
           <button type="button" class="dd-item" id="compare-btn">Compare with another benchmark</button>
         </div></span>
     </div>
