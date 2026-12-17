@@ -186,7 +186,7 @@ button:disabled { opacity: .55; cursor: default; }
 #output .cmd { display: none; }                    /* the "$ cvc5 ..." line, shown by the >_ button */
 #output.show-cmd .cmd { display: inline; }
 #show-cmd { padding: 0 9px; align-self: stretch; }
-#show-cmd[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+#wrap[aria-pressed="true"], #show-cmd[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
 #output .model-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 8px;
   background: color-mix(in srgb, var(--accent) 8%, transparent); font: 13px/1.4 system-ui, sans-serif; white-space: normal; }
@@ -656,6 +656,7 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
       <button id="load" title="Load a file from disk">Open</button>
       <input id="file" type="file" class="hidden" accept=".smt2,.smt,.txt">
       <button id="download" title="Save the input to a file">Save</button>
+      <button id="wrap" type="button" aria-pressed="false" title="Wrap long lines to the width of the input box">Wrap</button>
       <span class="zoom" role="group" aria-label="Input text size" data-zoom="in"><button type="button" data-step="-1" title="Smaller input text" aria-label="Smaller input text"><span class="za">A</span>&minus;</button><button type="button" data-step="1" title="Larger input text" aria-label="Larger input text"><span class="za">A</span>+</button></span>
     </div>
     <div id="big-banner" class="big-banner" hidden>
@@ -1501,6 +1502,16 @@ $("theme").onclick = () => {
   themeTimer = setTimeout(() => root.classList.remove("theme-anim"), 700);
 };
 syncThemeButton();
+
+// Wrap button: wrap long input lines to the width of the input box (remembered)
+function setWrap(on, save) {
+  editor.setOption("lineWrapping", on);
+  const b = $("wrap"); b.setAttribute("aria-pressed", String(on));
+  b.title = on ? "Show long lines unwrapped (scroll sideways)" : "Wrap long lines to the width of the input box";
+  if (save) { try { localStorage.setItem("wrap", on ? "1" : "0"); } catch (e) {} }
+}
+$("wrap").onclick = () => setWrap(!editor.getOption("lineWrapping"), true);
+try { setWrap(localStorage.getItem("wrap") === "1", false); } catch (e) { setWrap(false, false); }
 
 // text size of the input and the output (remembered per pane)
 (() => {
