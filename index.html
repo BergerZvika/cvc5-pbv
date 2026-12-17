@@ -1615,10 +1615,13 @@ function splitTerms(text, width) {
         const t = stack.pop(); let len = 2 + t.kids.length - (t.kids.length ? 1 : 0);
         for (const k of t.kids) len += typeof k === "string" ? k.length : k.len;
         t.len = len;
-        t.force = t.kids[0] === "ite" || t.kids.some(k => k.force);   // an ite always gets its 3 operands on their own lines
+        t.force = t.kids[0] === "ite" || t.kids.some(k => k.force);   // an ite always gets its 3 operands on their own lines; a comment ends its line
         stack[stack.length - 1].kids.push(t); j++;
         if (stack.length === 1) return { node: t, end: j, comment };
-      } else if (c === ";") { comment = true; while (j < n && text[j] !== "\n") j++; }
+      } else if (c === ";") {                      // a comment inside a command: kept, on a line of its own
+        const s = j; while (j < n && text[j] !== "\n") j++;
+        stack[stack.length - 1].kids.push({ cmt: text.slice(s, j).trimEnd(), len: 1e9, force: true });
+      }
       else if (/\s/.test(c)) j++;
       else {
         const s = j;
@@ -1631,12 +1634,13 @@ function splitTerms(text, width) {
     }
     return null;                                     // unbalanced: leave the rest alone
   };
-  const flat = t => typeof t === "string" ? t : "(" + t.kids.map(flat).join(" ") + ")";
+  const flat = t => typeof t === "string" ? t : t.cmt !== undefined ? t.cmt : "(" + t.kids.map(flat).join(" ") + ")";
   const lay = (t, col, buf) => {
-    if (typeof t === "string" || (!t.force && col + t.len <= width) || !t.kids.length) { buf.push(flat(t)); return; }
+    if (typeof t === "string" || t.cmt !== undefined || (!t.force && col + t.len <= width) || !t.kids.length) { buf.push(flat(t)); return; }
     buf.push("("); lay(t.kids[0], col + 1, buf);
     const pad = "\n" + " ".repeat(col + IND);
     for (let k = 1; k < t.kids.length; k++) { buf.push(pad); lay(t.kids[k], col + IND, buf); }
+    if (t.kids[t.kids.length - 1].cmt !== undefined) buf.push(pad);   // never close the paren inside a comment
     buf.push(")");
   };
   while (i < n) {
@@ -1743,6 +1747,8 @@ $("cmp-swap").onclick = () => {                     // the two sides trade text,
   scheduleDiff();
 };
 editor.on("changes", () => { if (comparing) scheduleDiff(); });
+// Terms on: pasted text is split too
+editor.on("changes", (cm, chs) => { if (splitOn && !bigInput && chs.some(c => c.origin === "paste")) setTimeout(applySplit, 0); });
 function scheduleDiff() { clearTimeout(cmpTimer); cmpTimer = setTimeout(runDiff, 200); }
 function clearDiff() {
   for (const [cm, side] of [[editor, "left"], [cmpEditor, "right"]]) {
