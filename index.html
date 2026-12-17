@@ -671,9 +671,9 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
   <section class="pane">
     <div class="pane-head">
       <h2 id="bench-name" class="bench-path"></h2>
-      <span class="ddgrp"><button id="bench" type="button" title="Choose a benchmark of the paper">Benchmarks</button><button type="button" class="dd-more" aria-haspopup="true" aria-expanded="false" aria-controls="open-menu" title="More ways to open an input" aria-label="Open options"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <span class="ddgrp"><button id="open-btn" type="button" class="dd-more solo" aria-haspopup="true" aria-expanded="false" aria-controls="open-menu" title="Open a benchmark of the paper or a file from disk">Benchmarks<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
         <div id="open-menu" class="dd-menu left" hidden>
-          <button type="button" class="dd-item" data-click="bench">Benchmarks of the paper…<small>Browse every benchmark set of the paper.</small></button>
+          <button type="button" class="dd-item" id="bench">Benchmarks of the paper…<small>Browse every benchmark set of the paper.</small></button>
           <button type="button" class="dd-item" id="load">Open a file from disk…<small>An .smt2 file of your own.</small></button>
         </div></span>
       <input id="file" type="file" class="hidden" accept=".smt2,.smt,.txt">
