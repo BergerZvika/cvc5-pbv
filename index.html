@@ -186,16 +186,18 @@ button:disabled { opacity: .55; cursor: default; }
 #output .cmd { display: none; }                    /* the "$ cvc5 ..." line, shown by the >_ button */
 #output.show-cmd .cmd { display: inline; }
 #show-cmd { padding: 0 9px; align-self: stretch; }
-.wrapgrp { position: relative; display: inline-flex; flex: none; }
-.wrapgrp #wrap { border-radius: 6px 0 0 6px; }
-.wrapgrp #wrap-more { border-radius: 0 6px 6px 0; margin-left: -1px; padding: 6px 7px; min-width: 0; display: inline-flex; align-items: center; }
-.wrapgrp #wrap-more.on { color: var(--accent); }
-#wrap-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 280px; padding: 6px;
+.ddgrp { position: relative; display: inline-flex; flex: none; }
+.ddgrp > button:first-child { border-radius: 6px 0 0 6px; }
+.ddgrp .dd-more { border-radius: 0 6px 6px 0; margin-left: -1px; padding: 6px 7px; min-width: 0; display: inline-flex; align-items: center; }
+.ddgrp .dd-more.on { color: var(--accent); }
+.dd-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 280px; padding: 6px;
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
-#wrap-menu label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
-#wrap-menu label:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-#wrap-menu label small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
-#wrap-menu input { margin-top: 2px; accent-color: var(--accent); }
+.dd-menu.left { right: auto; left: 0; }
+.dd-menu label, .dd-menu .dd-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.dd-menu .dd-item { width: 100%; border: 0; background: none; text-align: left; flex-direction: column; gap: 0; }
+.dd-menu label:hover, .dd-menu .dd-item:hover, .dd-menu .dd-item:focus-visible { background: color-mix(in srgb, var(--accent) 10%, transparent); outline: none; }
+.dd-menu small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.dd-menu input { margin-top: 2px; accent-color: var(--accent); }
 #wrap[aria-pressed="true"], #show-cmd[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
 #output .model-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 8px;
@@ -662,12 +664,15 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
   <section class="pane">
     <div class="pane-head">
       <h2 id="bench-name" class="bench-path"></h2>
-      <button id="bench" title="Choose a benchmark of the paper">Benchmarks</button>
-      <button id="load" title="Load a file from disk">Open</button>
+      <span class="ddgrp"><button id="bench" type="button" title="Choose a benchmark of the paper">Benchmarks</button><button type="button" class="dd-more" aria-haspopup="true" aria-expanded="false" aria-controls="open-menu" title="More ways to open an input" aria-label="Open options"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div id="open-menu" class="dd-menu left" hidden>
+          <button type="button" class="dd-item" data-click="bench">Benchmarks of the paper…<small>Browse every benchmark set of the paper.</small></button>
+          <button type="button" class="dd-item" id="load">Open a file from disk…<small>An .smt2 file of your own.</small></button>
+        </div></span>
       <input id="file" type="file" class="hidden" accept=".smt2,.smt,.txt">
       <button id="download" title="Save the input to a file">Save</button>
-      <span class="wrapgrp"><button id="wrap" type="button" aria-pressed="false" title="Wrap long lines to the width of the input box">Wrap</button><button id="wrap-more" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="wrap-menu" title="Wrap options" aria-label="Wrap options"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-        <div id="wrap-menu" hidden>
+      <span class="ddgrp"><button id="wrap" type="button" aria-pressed="false" title="Wrap long lines to the width of the input box">Wrap</button><button id="wrap-more" type="button" class="dd-more" aria-haspopup="true" aria-expanded="false" aria-controls="wrap-menu" title="Wrap options" aria-label="Wrap options"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div id="wrap-menu" class="dd-menu" hidden>
           <label><input type="checkbox" id="opt-wrap"><span>Wrap long lines<small>Long lines continue on the next line, one tab in.</small></span></label>
           <label><input type="checkbox" id="opt-split"><span>Split long terms<small>A term too long for the box, and every ite, gets one operand per line, one indent in. Short terms stay on one line.</small></span></label>
         </div></span>
@@ -1614,14 +1619,19 @@ function setSplit(on, save) {
 }
 $("opt-split").onchange = e => setSplit(e.target.checked, true);
 try { setSplit(localStorage.getItem("split-terms") === "1", false); } catch (e) { setSplit(false, false); }
-// the ▾ menu
-(() => {
-  const btn = $("wrap-more"), menu = $("wrap-menu");
+// the ▾ menus (Benchmarks / Open, Wrap): an item that is a button closes its menu
+for (const grp of document.querySelectorAll(".ddgrp")) {
+  const btn = grp.querySelector(".dd-more"), menu = grp.querySelector(".dd-menu");
   const show = on => { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); };
-  btn.onclick = e => { e.stopPropagation(); show(menu.hidden); };
-  document.addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target)) show(false); });
+  btn.addEventListener("click", e => { e.stopPropagation(); show(menu.hidden); });
+  menu.addEventListener("click", e => {
+    const it = e.target.closest(".dd-item"); if (!it) return;
+    show(false);
+    if (it.dataset.click) $(it.dataset.click).click();
+  });
+  document.addEventListener("click", e => { if (!menu.hidden && !grp.contains(e.target)) show(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { show(false); btn.focus(); } });
-})();
+}
 $("wrap").onclick = () => setWrap(!editor.getOption("lineWrapping"), true);
 // a wrapped line continues one tab further in than the line's own indentation (hanging indent)
 editor.on("renderLine", (cm, line, elt) => {
