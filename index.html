@@ -186,6 +186,16 @@ button:disabled { opacity: .55; cursor: default; }
 #output .cmd { display: none; }                    /* the "$ cvc5 ..." line, shown by the >_ button */
 #output.show-cmd .cmd { display: inline; }
 #show-cmd { padding: 0 9px; align-self: stretch; }
+.wrapgrp { position: relative; display: inline-flex; flex: none; }
+.wrapgrp #wrap { border-radius: 6px 0 0 6px; }
+.wrapgrp #wrap-more { border-radius: 0 6px 6px 0; margin-left: -1px; padding: 6px 7px; min-width: 0; display: inline-flex; align-items: center; }
+.wrapgrp #wrap-more.on { color: var(--accent); }
+#wrap-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 280px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+#wrap-menu label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+#wrap-menu label:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+#wrap-menu label small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+#wrap-menu input { margin-top: 2px; accent-color: var(--accent); }
 #wrap[aria-pressed="true"], #show-cmd[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
 #output .model-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 8px;
@@ -656,7 +666,11 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
       <button id="load" title="Load a file from disk">Open</button>
       <input id="file" type="file" class="hidden" accept=".smt2,.smt,.txt">
       <button id="download" title="Save the input to a file">Save</button>
-      <button id="wrap" type="button" aria-pressed="false" title="Wrap long lines to the width of the input box">Wrap</button>
+      <span class="wrapgrp"><button id="wrap" type="button" aria-pressed="false" title="Wrap long lines to the width of the input box">Wrap</button><button id="wrap-more" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="wrap-menu" title="Wrap options" aria-label="Wrap options"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div id="wrap-menu" hidden>
+          <label><input type="checkbox" id="opt-wrap"><span>Wrap long lines<small>Long lines continue on the next line, one tab in.</small></span></label>
+          <label><input type="checkbox" id="opt-split"><span>Split long terms<small>A term too long for the box gets one operand per line, one indent in. Short terms stay on one line.</small></span></label>
+        </div></span>
       <span class="zoom" role="group" aria-label="Input text size" data-zoom="in"><button type="button" data-step="-1" title="Smaller input text" aria-label="Smaller input text"><span class="za">A</span>&minus;</button><button type="button" data-step="1" title="Larger input text" aria-label="Larger input text"><span class="za">A</span>+</button></span>
     </div>
     <div id="big-banner" class="big-banner" hidden>
@@ -1368,6 +1382,7 @@ const fetchBenchmark = async path => {
 // Large inputs: the editor shows only the first lines (read-only); Run, Save and Show model use the full text.
 const LARGE_INPUT = 2e6, LARGE_LINES = 2000;
 let bigInput = null;                               // { text } while the editor shows only the start of the input
+let splitOn = false, splitState = null;            // Wrap menu, "Split long terms": on, and { before, after } of the last split
 const getInput = () => bigInput ? bigInput.text : editor.getValue();
 function headOf(text, lines) {                    // the first `lines` lines (at most 200 KB of them)
   let i = -1;
@@ -1388,6 +1403,7 @@ function setInput(text) {
     editor.setOption("readOnly", false);
     $("big-banner").hidden = true;
     editor.setValue(text);
+    if (splitOn) applySplit();
   }
   editor.refresh();
 }
@@ -1508,8 +1524,102 @@ function setWrap(on, save) {
   editor.setOption("lineWrapping", on);
   const b = $("wrap"); b.setAttribute("aria-pressed", String(on));
   b.title = on ? "Show long lines unwrapped (scroll sideways)" : "Wrap long lines to the width of the input box";
+  $("opt-wrap").checked = on;
   if (save) { try { localStorage.setItem("wrap", on ? "1" : "0"); } catch (e) {} }
 }
+$("opt-wrap").onchange = e => setWrap(e.target.checked, true);
+
+// Split long terms: re-lay out every top-level command too long for the input box so that each operand of a
+// too-long term is on its own line, one indent (2 spaces) in; terms that fit stay on one line.
+// Commands that fit, and commands with a comment inside, are left exactly as they are.
+function splitTerms(text, width) {
+  const IND = 2, out = [];
+  let i = 0, last = 0;
+  const n = text.length;
+  // parse one top-level (...) starting at i; returns { node, end, comment }
+  const parseForm = start => {
+    const stack = [{ kids: [] }]; let j = start, comment = false;
+    while (j < n) {
+      const c = text[j];
+      if (c === "(") { stack.push({ kids: [] }); j++; }
+      else if (c === ")") {
+        const t = stack.pop(); let len = 2 + t.kids.length - (t.kids.length ? 1 : 0);
+        for (const k of t.kids) len += typeof k === "string" ? k.length : k.len;
+        t.len = len; stack[stack.length - 1].kids.push(t); j++;
+        if (stack.length === 1) return { node: t, end: j, comment };
+      } else if (c === ";") { comment = true; while (j < n && text[j] !== "\n") j++; }
+      else if (/\s/.test(c)) j++;
+      else {
+        const s = j;
+        if (c === "|") { j = text.indexOf("|", j + 1); j = j < 0 ? n : j + 1; }
+        else if (c === '"') { j++; while (j < n) { if (text[j] === '"') { if (text[j + 1] === '"') j += 2; else { j++; break; } } else j++; } }
+        else while (j < n && !/[\s();|"]/.test(text[j])) j++;
+        const a = text.slice(s, j); if (a.includes("\n")) comment = true;   // a multi-line |symbol| or "string": leave the command alone
+        stack[stack.length - 1].kids.push(a);
+      }
+    }
+    return null;                                     // unbalanced: leave the rest alone
+  };
+  const flat = t => typeof t === "string" ? t : "(" + t.kids.map(flat).join(" ") + ")";
+  const lay = (t, col, buf) => {
+    if (typeof t === "string" || col + t.len <= width || !t.kids.length) { buf.push(flat(t)); return; }
+    buf.push("("); lay(t.kids[0], col + 1, buf);
+    const pad = "\n" + " ".repeat(col + IND);
+    for (let k = 1; k < t.kids.length; k++) { buf.push(pad); lay(t.kids[k], col + IND, buf); }
+    buf.push(")");
+  };
+  while (i < n) {
+    const c = text[i];
+    if (c === ";") { while (i < n && text[i] !== "\n") i++; continue; }
+    if (c === "|") { const e = text.indexOf("|", i + 1); i = e < 0 ? n : e + 1; continue; }
+    if (c === '"') { i++; while (i < n) { if (text[i] === '"') { if (text[i + 1] === '"') i += 2; else { i++; break; } } else i++; } continue; }
+    if (c !== "(") { i++; continue; }
+    const f = parseForm(i);
+    if (!f) break;
+    const col = i - (text.lastIndexOf("\n", i - 1) + 1);
+    if (!f.comment && col + f.node.len > width && !/^set-(info|option)$/.test(f.node.kids[0])) {
+      const buf = []; lay(f.node, col, buf);
+      out.push(text.slice(last, i), buf.join("")); last = f.end;
+    }
+    i = f.end;
+  }
+  out.push(text.slice(last));
+  return out.join("");
+}
+// the number of characters that fit on a line of the input box
+function editorColumns() {
+  const w = editor.getWrapperElement().clientWidth - editor.getGutterElement().offsetWidth;
+  return Math.max(20, Math.floor((w - 8 - 18) / editor.defaultCharWidth()) - 1);   // 8: line padding, 18: scrollbar
+}
+function applySplit() {
+  if (bigInput) return;
+  const before = editor.getValue();
+  let after;
+  try { after = splitTerms(before, editorColumns()); } catch (e) { return; }   // e.g. too deeply nested
+  if (after === before || after.length > 4 * before.length + 1e5) return;
+  const top = editor.getScrollInfo().top;
+  editor.setValue(after); editor.scrollTo(0, top);
+  splitState = { before, after };
+}
+function setSplit(on, save) {
+  splitOn = on; $("opt-split").checked = on;
+  $("wrap-more").classList.toggle("on", on);
+  if (save) {
+    try { localStorage.setItem("split-terms", on ? "1" : "0"); } catch (e) {}
+    if (on) applySplit();
+    else if (splitState && editor.getValue() === splitState.after) { editor.setValue(splitState.before); splitState = null; }   // not edited since: undo the split
+  }
+}
+$("opt-split").onchange = e => setSplit(e.target.checked, true);
+try { setSplit(localStorage.getItem("split-terms") === "1", false); } catch (e) { setSplit(false, false); }
+// the ▾ menu
+(() => {
+  const btn = $("wrap-more"), menu = $("wrap-menu");
+  const show = on => { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); };
+  btn.onclick = e => { e.stopPropagation(); show(menu.hidden); };
+  document.addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target)) show(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { show(false); btn.focus(); } });
+})();
 $("wrap").onclick = () => setWrap(!editor.getOption("lineWrapping"), true);
 // a wrapped line continues one tab further in than the line's own indentation (hanging indent)
 editor.on("renderLine", (cm, line, elt) => {
