@@ -1634,10 +1634,17 @@ $("wrap-mode").addEventListener("click", e => {
 });
 try { setSplit(localStorage.getItem("split-terms") === "1", false); } catch (e) { setSplit(false, false); }
 // the ▾ menus (Benchmarks / Open, Wrap): an item that is a button closes its menu
+const ddClosers = [];
 for (const grp of document.querySelectorAll(".ddgrp")) {
   const btn = grp.querySelector(".dd-more"), menu = grp.querySelector(".dd-menu");
   const show = on => { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); };
-  btn.addEventListener("click", e => { e.stopPropagation(); show(menu.hidden); });
+  ddClosers.push(show);
+  btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    for (const close of ddClosers) if (close !== show) close(false);   // only one menu open at a time
+    show(open);
+  });
   menu.addEventListener("click", e => {
     const it = e.target.closest(".dd-item"); if (!it) return;
     show(false);
