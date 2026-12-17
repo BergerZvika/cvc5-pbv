@@ -228,7 +228,10 @@ button:disabled { opacity: .55; cursor: default; }
 .dd-menu .dd-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; font-size: 13px; }
 .dd-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 280px; padding: 6px;
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
-.dd-menu.left { right: auto; left: 0; }
+.dd-menu.left { right: auto; left: 0; transform-origin: top left; }
+.dd-menu { opacity: 0; transform: translateY(-6px) scale(.97); transform-origin: top right; transition: opacity .16s ease, transform .16s ease; }
+.dd-menu.open { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .dd-menu { transition: none; } }
 .dd-menu label, .dd-menu .dd-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
 .dd-menu label { color: var(--fg); }
 .dd-menu .dd-item { width: 100%; border: 0; background: none; text-align: left; flex-direction: column; gap: 0; }
@@ -1941,11 +1944,21 @@ try { setInTabs(localStorage.getItem("inTabs") === "1", false); } catch (e) { se
 const ddClosers = [];
 for (const grp of document.querySelectorAll(".ddgrp")) {
   const btn = grp.querySelector(".dd-more"), menu = grp.querySelector(".dd-menu");
-  const show = on => { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); };
+  // open / close with a short fade and slide (hidden is set once the closing transition is over)
+  let hideTimer = 0, leaveTimer = 0;
+  const show = on => {
+    clearTimeout(hideTimer); clearTimeout(leaveTimer);
+    btn.setAttribute("aria-expanded", String(on));
+    if (on) { menu.hidden = false; void menu.offsetWidth; menu.classList.add("open"); }
+    else if (!menu.hidden) { menu.classList.remove("open"); hideTimer = setTimeout(() => { menu.hidden = true; }, 180); }
+  };
   ddClosers.push(show);
+  // the pointer leaves the button and its menu: close (after a moment, so a quick slip outside does not)
+  grp.addEventListener("mouseleave", e => { if (e.pointerType !== "touch" && menu.classList.contains("open")) leaveTimer = setTimeout(() => show(false), 300); });
+  grp.addEventListener("mouseenter", () => clearTimeout(leaveTimer));
   btn.addEventListener("click", e => {
     e.stopPropagation();
-    const open = menu.hidden;
+    const open = !menu.classList.contains("open");
     for (const close of ddClosers) if (close !== show) close(false);   // only one menu open at a time
     show(open);
   });
