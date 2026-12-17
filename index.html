@@ -680,7 +680,7 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
       <button id="download" title="Save the input to a file">Save</button>
       <span class="ddgrp"><button id="options" type="button" class="dd-more solo" aria-haspopup="true" aria-expanded="false" aria-controls="options-menu" title="Input options: wrapping, splitting, text size">Options<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
         <div id="options-menu" class="dd-menu" hidden>
-          <div class="dd-row"><span>Wrap lines</span><span class="seg" id="wrap-mode" role="group" aria-label="Wrap lines"><button type="button" data-mode="off" title="No wrapping: long lines scroll sideways">Off</button><button type="button" data-mode="window" title="Long lines continue on the next line, one tab in">Window</button><button type="button" data-mode="split" title="A term too long for the box, and every ite, gets one operand per line (and wraps what is still too long)">Terms</button></span></div>
+          <div class="dd-row"><span>Wrap lines</span><span class="seg" id="wrap-mode" role="group" aria-label="Wrap lines"><button type="button" data-mode="off" title="No wrapping: long lines scroll sideways">Off</button><button type="button" data-mode="window" title="Long lines continue on the next line, one tab in">Window</button><button type="button" data-mode="split" title="A term too long for the box, and every ite, gets one operand per line">Terms</button></span></div>
           <div class="dd-row"><span>Text size</span><span class="zoom" role="group" aria-label="Input text size" data-zoom="in"><button type="button" data-step="-1" title="Smaller input text" aria-label="Smaller input text"><span class="za">A</span>&minus;</button><button type="button" data-step="1" title="Larger input text" aria-label="Larger input text"><span class="za">A</span>+</button></span></div>
         </div></span>
     </div>
@@ -1619,16 +1619,18 @@ function setSplit(on, save) {
     else if (splitState && editor.getValue() === splitState.after) { editor.setValue(splitState.before); splitState = null; }   // not edited since: undo the split
   }
 }
-// Options ▸ Wrap lines: Off | Window (wrap to the box) | Terms (split long terms, and wrap what is still too long)
+// Options ▸ Wrap lines: Off | Window (wrap to the box) | Terms (split long terms); Window and Terms can both be on
 function syncWrapMode() {
-  const m = splitOn ? "split" : editor.getOption("lineWrapping") ? "window" : "off";
-  for (const b of $("wrap-mode").children) b.setAttribute("aria-pressed", String(b.dataset.mode === m));
+  const on = { window: editor.getOption("lineWrapping"), split: splitOn };
+  on.off = !on.window && !on.split;
+  for (const b of $("wrap-mode").children) b.setAttribute("aria-pressed", String(on[b.dataset.mode]));
 }
 $("wrap-mode").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  const m = b.dataset.mode;
-  setWrap(m !== "off", true);
-  if (splitOn !== (m === "split")) setSplit(m === "split", true);
+  const m = b.dataset.mode;   // Window and Terms toggle independently; Off turns both off
+  if (m === "window") setWrap(!editor.getOption("lineWrapping"), true);
+  else if (m === "split") setSplit(!splitOn, true);
+  else { setWrap(false, true); if (splitOn) setSplit(false, true); }
 });
 try { setSplit(localStorage.getItem("split-terms") === "1", false); } catch (e) { setSplit(false, false); }
 // the ▾ menus (Benchmarks / Open, Wrap): an item that is a button closes its menu
@@ -1653,7 +1655,7 @@ editor.on("renderLine", (cm, line, elt) => {
   elt.style.textIndent = "-" + off + "px";
   elt.style.paddingLeft = (4 + off) + "px";   // 4px: CodeMirror's own line padding
 });
-try { setWrap(localStorage.getItem("wrap") === "1" || splitOn, false); } catch (e) { setWrap(false, false); }
+try { setWrap(localStorage.getItem("wrap") === "1", false); } catch (e) { setWrap(false, false); }
 
 // text size of the input and the output (remembered per pane)
 (() => {
