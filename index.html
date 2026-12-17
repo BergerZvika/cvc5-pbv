@@ -1666,22 +1666,30 @@ function editorColumns(cm = editor) {
   const w = cm.getWrapperElement().clientWidth - cm.getGutterElement().offsetWidth;
   return Math.max(20, Math.floor((w - 8 - 18) / cm.defaultCharWidth()) - 1);   // 8: line padding, 18: scrollbar
 }
-function applySplit() {
-  if (bigInput) return;
-  const before = editor.getValue();
+// split one editor's text; returns { before, after } to undo it with, or null when nothing changed
+function splitEditor(cm) {
+  const before = cm.getValue();
   let after;
-  try { after = splitTerms(before, editorColumns()); } catch (e) { return; }   // e.g. too deeply nested
-  if (after === before || after.length > 4 * before.length + 1e5) return;
-  const top = editor.getScrollInfo().top;
-  editor.setValue(after); editor.scrollTo(0, top);
-  splitState = { before, after };
+  try { after = splitTerms(before, editorColumns(cm)); } catch (e) { return null; }   // e.g. too deeply nested
+  if (after === before || after.length > 4 * before.length + 1e5) return null;
+  const top = cm.getScrollInfo().top;
+  cm.setValue(after); cm.scrollTo(0, top);
+  return { before, after };
+}
+let cmpSplitState = null;                           // the same for the Compare window
+function applySplit() {
+  if (!bigInput) { const s = splitEditor(editor); if (s) splitState = s; }
+  if (typeof cmpEditor !== "undefined" && cmpEditor && !cmpFull) { const s = splitEditor(cmpEditor); if (s) cmpSplitState = s; }
 }
 function setSplit(on, save) {
   splitOn = on; syncWrapMode();
   if (save) {
     try { localStorage.setItem("split-terms", on ? "1" : "0"); } catch (e) {}
     if (on) applySplit();
-    else if (splitState && editor.getValue() === splitState.after) { editor.setValue(splitState.before); splitState = null; }   // not edited since: undo the split
+    else {                                          // not edited since: undo the split (both sides in Compare)
+      if (splitState && editor.getValue() === splitState.after) { editor.setValue(splitState.before); splitState = null; }
+      if (cmpSplitState && cmpEditor && cmpEditor.getValue() === cmpSplitState.after) { cmpEditor.setValue(cmpSplitState.before); cmpSplitState = null; }
+    }
   }
 }
 // Options ▸ Wrap lines: Off | Window (wrap to the box) | Terms (split long terms); Window and Terms can both be on
@@ -1716,6 +1724,7 @@ function setComparing(on) {
         indentUnit: 2, lineWrapping: editor.getOption("lineWrapping") });
       cmpEditor.on("renderLine", hangingIndent);
       cmpEditor.on("changes", scheduleDiff);
+      cmpEditor.on("changes", (cm, chs) => { if (splitOn && !cmpFull && chs.some(c => c.origin === "paste")) setTimeout(() => { const s = splitEditor(cmpEditor); if (s) cmpSplitState = s; }, 0); });
       setCompareText(getInput(), "Copy of " + (inputPath.split("/").pop() || "the input"), inputPath);
     }
     cmpEditor.refresh();
@@ -1728,7 +1737,8 @@ function setCompareText(text, name, path) {
   if (text.length > LARGE_INPUT) { cmpFull = text; text = headOf(text, LARGE_LINES); }
   cmpEditor.setOption("readOnly", !!cmpFull);       // only the start of a large input: read-only, like the left side
   cmpEditor.setValue(text); cmpEditor.clearHistory();
-  if (splitOn && !cmpFull) { try { const t = splitTerms(text, editorColumns(cmpEditor)); if (t !== text) cmpEditor.setValue(t); } catch (e) {} }
+  cmpSplitState = null;
+  if (splitOn && !cmpFull) { const s = splitEditor(cmpEditor); if (s) cmpSplitState = s; }
   const h = $("cmp-name"); h.textContent = name; h.title = name;
   cmpEditor.scrollTo(0, 0);
 }
@@ -1748,7 +1758,7 @@ $("cmp-swap").onclick = () => {                     // the two sides trade text,
 };
 editor.on("changes", () => { if (comparing) scheduleDiff(); });
 // Terms on: pasted text is split too
-editor.on("changes", (cm, chs) => { if (splitOn && !bigInput && chs.some(c => c.origin === "paste")) setTimeout(applySplit, 0); });
+editor.on("changes", (cm, chs) => { if (splitOn && !bigInput && chs.some(c => c.origin === "paste")) setTimeout(() => { const s = splitEditor(editor); if (s) splitState = s; }, 0); });
 function scheduleDiff() { clearTimeout(cmpTimer); cmpTimer = setTimeout(runDiff, 200); }
 function clearDiff() {
   for (const [cm, side] of [[editor, "left"], [cmpEditor, "right"]]) {
