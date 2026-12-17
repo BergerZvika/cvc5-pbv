@@ -708,12 +708,11 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
           <button type="button" class="dd-item" id="bench">Benchmarks of the paper…<small>Browse every benchmark set of the paper.</small></button>
           <button type="button" class="dd-item" id="load">Open a file from disk…<small>An .smt2 file of your own.</small></button>
         </div></span>
-      <input id="file" type="file" class="hidden" accept=".smt2,.smt,.txt">
-      <button id="download" title="Save the input to a file">Save</button>
-      <span class="ddgrp"><button id="options" type="button" class="dd-more solo" aria-haspopup="true" aria-expanded="false" aria-controls="options-menu" title="Input options: wrapping, splitting, text size">Options<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <input id="file" type="file" class="hidden" accept=".smt2,.smt,.txt">      <span class="ddgrp"><button id="options" type="button" class="dd-more solo" aria-haspopup="true" aria-expanded="false" aria-controls="options-menu" title="Input options: wrapping, splitting, text size">Options<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
         <div id="options-menu" class="dd-menu" hidden>
           <div class="dd-row"><span>Wrap lines</span><span class="seg" id="wrap-mode" role="group" aria-label="Wrap lines"><button type="button" data-mode="off" title="No wrapping: long lines scroll sideways">Off</button><button type="button" data-mode="window" title="Long lines continue on the next line, one tab in">Window</button><button type="button" data-mode="split" title="A term too long for the box, and every ite, gets one operand per line">Terms</button></span></div>
           <div class="dd-row"><span>Text size</span><span class="zoom" role="group" aria-label="Input text size" data-zoom="in"><button type="button" data-step="-1" title="Smaller input text" aria-label="Smaller input text"><span class="za">A</span>&minus;</button><button type="button" data-step="1" title="Larger input text" aria-label="Larger input text"><span class="za">A</span>+</button></span></div>
+          <button type="button" class="dd-item" id="download">Save the benchmark</button>
           <button type="button" class="dd-item" id="compare-btn">Compare with another benchmark</button>
         </div></span>
     </div>
