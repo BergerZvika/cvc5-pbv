@@ -669,7 +669,7 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
       <span class="wrapgrp"><button id="wrap" type="button" aria-pressed="false" title="Wrap long lines to the width of the input box">Wrap</button><button id="wrap-more" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="wrap-menu" title="Wrap options" aria-label="Wrap options"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
         <div id="wrap-menu" hidden>
           <label><input type="checkbox" id="opt-wrap"><span>Wrap long lines<small>Long lines continue on the next line, one tab in.</small></span></label>
-          <label><input type="checkbox" id="opt-split"><span>Split long terms<small>A term too long for the box gets one operand per line, one indent in. Short terms stay on one line.</small></span></label>
+          <label><input type="checkbox" id="opt-split"><span>Split long terms<small>A term too long for the box, and every ite, gets one operand per line, one indent in. Short terms stay on one line.</small></span></label>
         </div></span>
       <span class="zoom" role="group" aria-label="Input text size" data-zoom="in"><button type="button" data-step="-1" title="Smaller input text" aria-label="Smaller input text"><span class="za">A</span>&minus;</button><button type="button" data-step="1" title="Larger input text" aria-label="Larger input text"><span class="za">A</span>+</button></span>
     </div>
@@ -1545,7 +1545,9 @@ function splitTerms(text, width) {
       else if (c === ")") {
         const t = stack.pop(); let len = 2 + t.kids.length - (t.kids.length ? 1 : 0);
         for (const k of t.kids) len += typeof k === "string" ? k.length : k.len;
-        t.len = len; stack[stack.length - 1].kids.push(t); j++;
+        t.len = len;
+        t.force = t.kids[0] === "ite" || t.kids.some(k => k.force);   // an ite always gets its 3 operands on their own lines
+        stack[stack.length - 1].kids.push(t); j++;
         if (stack.length === 1) return { node: t, end: j, comment };
       } else if (c === ";") { comment = true; while (j < n && text[j] !== "\n") j++; }
       else if (/\s/.test(c)) j++;
@@ -1562,7 +1564,7 @@ function splitTerms(text, width) {
   };
   const flat = t => typeof t === "string" ? t : "(" + t.kids.map(flat).join(" ") + ")";
   const lay = (t, col, buf) => {
-    if (typeof t === "string" || col + t.len <= width || !t.kids.length) { buf.push(flat(t)); return; }
+    if (typeof t === "string" || (!t.force && col + t.len <= width) || !t.kids.length) { buf.push(flat(t)); return; }
     buf.push("("); lay(t.kids[0], col + 1, buf);
     const pad = "\n" + " ".repeat(col + IND);
     for (let k = 1; k < t.kids.length; k++) { buf.push(pad); lay(t.kids[k], col + IND, buf); }
@@ -1577,7 +1579,7 @@ function splitTerms(text, width) {
     const f = parseForm(i);
     if (!f) break;
     const col = i - (text.lastIndexOf("\n", i - 1) + 1);
-    if (!f.comment && col + f.node.len > width && !/^set-(info|option)$/.test(f.node.kids[0])) {
+    if (!f.comment && (f.node.force || col + f.node.len > width) && !/^set-(info|option)$/.test(f.node.kids[0])) {
       const buf = []; lay(f.node, col, buf);
       out.push(text.slice(last, i), buf.join("")); last = f.end;
     }
