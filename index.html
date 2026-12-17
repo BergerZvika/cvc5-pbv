@@ -736,6 +736,7 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
       <input id="cmp-file" type="file" class="hidden" accept=".smt2,.smt,.txt">
       <span class="spacer"></span>
       <span id="cmp-stat" class="cmp-stat"></span>
+      <button type="button" id="cmp-swap" title="Swap the two sides">⇄ Swap</button>
       <button type="button" id="cmp-exit" title="Back to the output">Stop comparing</button>
     </div>
     <div class="cmp-body cmp"><div id="cmp-cm" class="cmp-cm"></div></div>
@@ -1481,7 +1482,7 @@ async function openBenchmark(path, shown, text) {
   try {
     if (benchTarget === "compare") {            // Compare: the benchmark goes into the right-hand window
       if (text === undefined) $("bd-foot").textContent = `Loading ${shownPath(shown || path)}…`;
-      setCompareText(text !== undefined ? text : await fetchBenchmark(path), shownPath(shown || path));
+      setCompareText(text !== undefined ? text : await fetchBenchmark(path), shownPath(shown || path), "benchmarks/" + path);
       $("bench-dialog").close();
       return;
     }
@@ -1699,6 +1700,7 @@ try { setSplit(localStorage.getItem("split-terms") === "1", false); } catch (e) 
 // ---------------------------------------------------------------------------
 var cmpEditor = null;                               // var: the theme / wrap code may look at it first
 let comparing = false, benchTarget = "main", cmpTimer = 0;
+let cmpPath = "input.smt2", cmpFull = null;         // the right side's path; its whole text when only the start is shown
 const cmpMarks = { left: [], right: [] };
 function setComparing(on) {
   comparing = on;
@@ -1710,17 +1712,19 @@ function setComparing(on) {
         indentUnit: 2, lineWrapping: editor.getOption("lineWrapping") });
       cmpEditor.on("renderLine", hangingIndent);
       cmpEditor.on("changes", scheduleDiff);
-      setCompareText(getInput(), "Copy of " + (inputPath.split("/").pop() || "the input"));
+      setCompareText(getInput(), "Copy of " + (inputPath.split("/").pop() || "the input"), inputPath);
     }
     cmpEditor.refresh();
     scheduleDiff();
   } else clearDiff();
 }
-function setCompareText(text, name) {
+function setCompareText(text, name, path) {
   if (!cmpEditor) return;
-  if (text.length > LARGE_INPUT) text = headOf(text, LARGE_LINES);
+  cmpPath = path || name; cmpFull = null;
+  if (text.length > LARGE_INPUT) { cmpFull = text; text = headOf(text, LARGE_LINES); }
+  cmpEditor.setOption("readOnly", !!cmpFull);       // only the start of a large input: read-only, like the left side
   cmpEditor.setValue(text); cmpEditor.clearHistory();
-  if (splitOn) { try { const t = splitTerms(text, editorColumns(cmpEditor)); if (t !== text) cmpEditor.setValue(t); } catch (e) {} }
+  if (splitOn && !cmpFull) { try { const t = splitTerms(text, editorColumns(cmpEditor)); if (t !== text) cmpEditor.setValue(t); } catch (e) {} }
   const h = $("cmp-name"); h.textContent = name; h.title = name;
   cmpEditor.scrollTo(0, 0);
 }
@@ -1729,7 +1733,15 @@ $("cmp-exit").onclick = () => setComparing(false);
 $("bench").addEventListener("click", e => { if (e.isTrusted) benchTarget = "main"; });
 $("cmp-bench").addEventListener("click", () => { benchTarget = "compare"; $("bench").click(); });
 $("cmp-load").addEventListener("click", () => $("cmp-file").click());
-$("cmp-file").onchange = async e => { const f = e.target.files[0]; if (!f) return; setCompareText(await f.text(), f.name); e.target.value = ""; };
+$("cmp-file").onchange = async e => { const f = e.target.files[0]; if (!f) return; setCompareText(await f.text(), f.name, f.name); e.target.value = ""; };
+$("cmp-swap").onclick = () => {                     // the two sides trade text, name and path
+  if (!cmpEditor) return;
+  const left = { text: getInput(), name: $("bench-name").textContent, path: inputPath };
+  const right = { text: cmpFull !== null ? cmpFull : cmpEditor.getValue(), name: $("cmp-name").textContent, path: cmpPath };
+  setInput(right.text); setInputName(right.name); inputPath = right.path;
+  setCompareText(left.text, left.name, left.path);
+  scheduleDiff();
+};
 editor.on("changes", () => { if (comparing) scheduleDiff(); });
 function scheduleDiff() { clearTimeout(cmpTimer); cmpTimer = setTimeout(runDiff, 200); }
 function clearDiff() {
