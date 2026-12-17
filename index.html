@@ -1511,6 +1511,15 @@ function setWrap(on, save) {
   if (save) { try { localStorage.setItem("wrap", on ? "1" : "0"); } catch (e) {} }
 }
 $("wrap").onclick = () => setWrap(!editor.getOption("lineWrapping"), true);
+// a wrapped line continues one tab further in than the line's own indentation (hanging indent)
+editor.on("renderLine", (cm, line, elt) => {
+  if (!cm.getOption("lineWrapping")) return;
+  const tab = cm.getOption("tabSize");
+  const lead = CodeMirror.countColumn(line.text.match(/^\s*/)[0], null, tab);
+  const off = (lead + tab) * cm.defaultCharWidth();
+  elt.style.textIndent = "-" + off + "px";
+  elt.style.paddingLeft = (4 + off) + "px";   // 4px: CodeMirror's own line padding
+});
 try { setWrap(localStorage.getItem("wrap") === "1", false); } catch (e) { setWrap(false, false); }
 
 // text size of the input and the output (remembered per pane)
