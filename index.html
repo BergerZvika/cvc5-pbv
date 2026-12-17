@@ -189,16 +189,18 @@ button:disabled { opacity: .55; cursor: default; }
 .ddgrp { position: relative; display: inline-flex; flex: none; }
 .ddgrp > button:first-child { border-radius: 6px 0 0 6px; }
 .ddgrp .dd-more { border-radius: 0 6px 6px 0; margin-left: -1px; padding: 6px 7px; min-width: 0; display: inline-flex; align-items: center; }
-.ddgrp .dd-more.on { color: var(--accent); }
+.ddgrp .dd-more.solo { border-radius: 6px; margin-left: 0; padding: 6px 10px 6px 12px; gap: 5px; }
+.dd-menu .dd-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; font-size: 13px; }
 .dd-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 280px; padding: 6px;
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
 .dd-menu.left { right: auto; left: 0; }
 .dd-menu label, .dd-menu .dd-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.dd-menu label { color: var(--fg); }
 .dd-menu .dd-item { width: 100%; border: 0; background: none; text-align: left; flex-direction: column; gap: 0; }
 .dd-menu label:hover, .dd-menu .dd-item:hover, .dd-menu .dd-item:focus-visible { background: color-mix(in srgb, var(--accent) 10%, transparent); outline: none; }
 .dd-menu small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
 .dd-menu input { margin-top: 2px; accent-color: var(--accent); }
-#wrap[aria-pressed="true"], #show-cmd[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+#show-cmd[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
 #output .model-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 8px;
   background: color-mix(in srgb, var(--accent) 8%, transparent); font: 13px/1.4 system-ui, sans-serif; white-space: normal; }
@@ -671,12 +673,12 @@ dialog#bench-dialog::backdrop { background: rgba(0,0,0,.45); }
         </div></span>
       <input id="file" type="file" class="hidden" accept=".smt2,.smt,.txt">
       <button id="download" title="Save the input to a file">Save</button>
-      <span class="ddgrp"><button id="wrap" type="button" aria-pressed="false" title="Wrap long lines to the width of the input box">Wrap</button><button id="wrap-more" type="button" class="dd-more" aria-haspopup="true" aria-expanded="false" aria-controls="wrap-menu" title="Wrap options" aria-label="Wrap options"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-        <div id="wrap-menu" class="dd-menu" hidden>
+      <span class="ddgrp"><button id="options" type="button" class="dd-more solo" aria-haspopup="true" aria-expanded="false" aria-controls="options-menu" title="Input options: wrapping, splitting, text size">Options<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div id="options-menu" class="dd-menu" hidden>
           <label><input type="checkbox" id="opt-wrap"><span>Wrap to window</span></label>
           <label><input type="checkbox" id="opt-split"><span>Split long terms</span></label>
+          <div class="dd-row"><span>Text size</span><span class="zoom" role="group" aria-label="Input text size" data-zoom="in"><button type="button" data-step="-1" title="Smaller input text" aria-label="Smaller input text"><span class="za">A</span>&minus;</button><button type="button" data-step="1" title="Larger input text" aria-label="Larger input text"><span class="za">A</span>+</button></span></div>
         </div></span>
-      <span class="zoom" role="group" aria-label="Input text size" data-zoom="in"><button type="button" data-step="-1" title="Smaller input text" aria-label="Smaller input text"><span class="za">A</span>&minus;</button><button type="button" data-step="1" title="Larger input text" aria-label="Larger input text"><span class="za">A</span>+</button></span>
     </div>
     <div id="big-banner" class="big-banner" hidden>
       <span id="big-text"></span>
@@ -1527,8 +1529,6 @@ syncThemeButton();
 // Wrap button: wrap long input lines to the width of the input box (remembered)
 function setWrap(on, save) {
   editor.setOption("lineWrapping", on);
-  const b = $("wrap"); b.setAttribute("aria-pressed", String(on));
-  b.title = on ? "Show long lines unwrapped (scroll sideways)" : "Wrap long lines to the width of the input box";
   $("opt-wrap").checked = on;
   if (save) { try { localStorage.setItem("wrap", on ? "1" : "0"); } catch (e) {} }
 }
@@ -1610,7 +1610,6 @@ function applySplit() {
 }
 function setSplit(on, save) {
   splitOn = on; $("opt-split").checked = on;
-  $("wrap-more").classList.toggle("on", on);
   if (save) {
     try { localStorage.setItem("split-terms", on ? "1" : "0"); } catch (e) {}
     if (on) applySplit();
@@ -1632,7 +1631,6 @@ for (const grp of document.querySelectorAll(".ddgrp")) {
   document.addEventListener("click", e => { if (!menu.hidden && !grp.contains(e.target)) show(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { show(false); btn.focus(); } });
 }
-$("wrap").onclick = () => setWrap(!editor.getOption("lineWrapping"), true);
 // a wrapped line continues one tab further in than the line's own indentation (hanging indent)
 editor.on("renderLine", (cm, line, elt) => {
   if (!cm.getOption("lineWrapping")) return;
