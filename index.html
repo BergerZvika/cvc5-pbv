@@ -172,9 +172,11 @@ button:disabled { opacity: .55; cursor: default; }
 #assert-pop .ap-msg { color: var(--muted); font-size: 13px; }
 .cm-s-vs-dark .CodeMirror-matchingbracket { color: inherit !important; background: #0064001a; outline: 1px solid #888888; }
 .out-body { position: relative; }
-.out-tabs { display: flex; gap: 4px; padding: 5px 8px 0; border-bottom: 1px solid var(--border); overflow-x: auto; flex: none; }
+.out-tabs { display: flex; gap: 4px; padding: 5px 8px 0; border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; flex: none;
+  scrollbar-width: none; }   /* no scroll bars: the wheel scrolls the tabs sideways */
+.out-tabs::-webkit-scrollbar { display: none; }
 .out-tabs[hidden] { display: none; }
-.out-tabs .tab-add { flex: none; padding: 0 9px; margin: 0 0 2px 2px; font-size: 16px; line-height: 1; min-width: 0; border-color: transparent; background: none; color: var(--muted); }
+.out-tabs .tab-add { position: sticky; right: 0; background: var(--panel) !important; flex: none; padding: 0 9px; margin: 0 0 2px 2px; font-size: 16px; line-height: 1; min-width: 0; border-color: transparent; background: none; color: var(--muted); }
 .out-tabs .tab-add:hover { color: var(--accent); border-color: var(--border); }
 /* Compare: the output pane becomes a second input */
 #out-pane:not(.comparing) > .cmp, #out-pane.comparing > .out-head, #out-pane.comparing > .out-tabs, #out-pane.comparing > .out-body { display: none !important; }
@@ -1927,6 +1929,10 @@ function renderInTabs() {
   const add = Object.assign(document.createElement("button"), { type: "button", className: "tab-add", textContent: "+", title: "New empty tab" });
   add.setAttribute("aria-label", "New empty tab");
   add.onclick = () => inNew();
+  if (!bar.dataset.wheel) {                         // the mouse wheel scrolls the tabs sideways
+    bar.dataset.wheel = "1";
+    bar.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { bar.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  }
   bar.replaceChildren(...items, add);
   const a = bar.querySelector('[aria-selected="true"]'); if (a) a.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
